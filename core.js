@@ -249,6 +249,7 @@ function confirmar(titulo, texto, label, fn) {
 }
 
 /* ---------- navegación y render ---------- */
+const marca = (h) => '<span class="marca"><img src="img/marca.png" alt="" style="height:' + (h || 24) + 'px"><b>Peuma</b></span>';
 const logo = (h) => '<img class="logo-img" src="img/logo-peuma-t.png" alt="Peuma Lodge" style="height:' + (h || 34) + 'px;width:' + Math.round((h || 34) * 273 / 175) + 'px">';
 W.irA = (key, params) => {
   actual = { key, params: params || null };
@@ -295,8 +296,8 @@ function shellStaff() {
   const corto = t => { t = String(t).replace(/^Habitaciones y aseo$/, 'Habitaciones'); return t.length > 12 ? t.split(' ')[0] : t; };
   const bn = plano.slice(0, 4).map(v => '<button class="bn-item" data-nav="' + esc(v.key) + '"><span class="ico">' + v.ico + '</span><span class="bn-t">' + esc(corto(tituloV(v))) + '</span></button>').join('') +
     '<button class="bn-item" id="bn-mas"><span class="ico">☰</span><span class="bn-t">Más</span></button>';
-  qs('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="sb-head">' + logo(44) + '</div><nav>' + nav + '</nav><div class="sb-foot">Demo · datos ficticios<br>Perfil: ' + esc(a.label) + '</div></aside><div class="sb-ov"></div>' +
-    '<div class="main-col"><header class="topbar"><button class="icon-btn hamb" id="hamb">☰</button><span class="tb-logo">' + logo(28) + '</span><h1 id="topbar-title"></h1>' +
+  qs('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="sb-head">' + logo(72) + '</div><nav>' + nav + '</nav><div class="sb-foot">Demo · datos ficticios<br>Perfil: ' + esc(a.label) + '</div></aside><div class="sb-ov"></div>' +
+    '<div class="main-col"><header class="topbar"><button class="icon-btn hamb" id="hamb">☰</button><span class="tb-logo">' + marca(22) + '</span><h1 id="topbar-title"></h1>' +
     '<button class="icon-btn" id="bell" title="Notificaciones">🔔<span class="ntf-count" id="ntf-count" style="display:none">0</span></button>' +
     '<button class="avatar" id="avatar" style="background:' + esc(u.color || a.color) + '" title="' + esc(u.nombre) + '">' + esc(u.iniciales || iniciales(u.nombre)) + '</button>' +
     '<div class="dropdown hidden" id="dd"></div></header><main class="content" id="view"></main></div><nav class="bottom-nav">' + bn + '</nav></div>';
@@ -311,7 +312,7 @@ function shellStaff() {
 function shellHuesped() {
   const u = W.usuario, r = W.reservaPorId(u.reservaId), un = r && W.unidadPorId(r.unidadId);
   const tabs = Object.values(vistas).filter(v => v.huesped && visibleV(v)).sort((a, b) => a.orden - b.orden);
-  qs('#app').innerHTML = '<div class="g-wrap"><div class="g-phone"><header class="g-head">' + logo(30) + '<div class="g-who"><b>Peuma Lodge</b><small>' + esc(u.nombre) + (un ? ' · ' + esc(un.nombre) : '') + '</small></div><button class="icon-btn g-out" id="g-out" title="Cambiar de perfil">⎋</button></header>' +
+  qs('#app').innerHTML = '<div class="g-wrap"><div class="g-phone"><header class="g-head"><img src="img/marca.png" alt="" style="height:28px;width:auto"><div class="g-who"><b>Peuma Lodge</b><small>' + esc(u.nombre) + (un ? ' · ' + esc(un.nombre) : '') + '</small></div><button class="icon-btn g-out" id="g-out" title="Cambiar de perfil">⎋</button></header>' +
     '<main class="g-body" id="view"></main>' +
     (tabs.length ? '<nav class="g-tabs">' + tabs.map(v => '<button data-nav="' + esc(v.key) + '"><span>' + v.ico + '</span>' + esc(v.titulo) + '</button>').join('') + '</nav>' : '') +
     '</div></div>';
@@ -675,8 +676,10 @@ W.registrarVista('permisos', {
 W.iniciarApp = () => {
   cargarDB();
   // Enlaces directos: ?pov=s4&vista=cocina&tab=menu  (o ?pov=g1 para huésped)
-  const q = new URLSearchParams(location.search), pov = q.get('pov');
+  const q = new URLSearchParams(location.search); let pov = q.get('pov');
   if (pov) {
+    if (q.get('reset') === '1') { try { construirDB(); } catch (e) {} }
+    if (pov.indexOf('huesped:') === 0) pov = pov.slice(8);
     if (pov[0] === 'g') { const r = lista('reservas').find(x => x.huespedId === pov && x.estado !== 'cancelada'); entrar({ huespedId: pov, reservaId: r && r.id }, true); }
     else entrar({ staffId: pov }, true);
     if (q.get('vista')) W.irA(q.get('vista'), q.get('tab') ? { tab: q.get('tab') } : null);

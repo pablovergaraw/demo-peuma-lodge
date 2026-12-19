@@ -137,7 +137,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--turq); bord
 .g-wrap { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 20px 10px; background: linear-gradient(170deg, #CDEAF8, #EEF6FB); }
 .g-phone { width: 100%; max-width: 460px; height: calc(100vh - 40px); min-height: 560px; background: var(--bg); border-radius: 34px; border: 9px solid #1c1f1d; box-shadow: 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .g-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--bosque); color: #fff; }
-.g-head .logo-img { background: #fff; padding: 3px; border-radius: 8px; box-sizing: content-box; }
+.g-head .logo-img { display:none; }
 .g-who { flex: 1; line-height: 1.2; } .g-who b { font-family: var(--serif); font-size: 15px; display: block; } .g-who small { color: #d6ecf8; }
 .g-out { color: #fff; width: 34px; height: 34px; }
 .g-body { flex: 1; overflow-y: auto; padding: 14px; }
@@ -235,3 +235,8 @@ body.modo-huesped::after { display: none; }
   #toast-root { bottom: calc(76px + var(--sab)); }
 }
 .coc-tabs, .tabs { overflow-y: hidden; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
+.marca { display: inline-flex; align-items: center; gap: 6px; }
+.marca img { display: block; width: auto; }
+.marca b { font-family: var(--serif); font-weight: 700; color: #606060; font-size: 17px; letter-spacing: .2px; }
+.g-head .marca b { font-size: 18px; }
+.tb-logo .marca { padding-right: 10px; margin-right: 2px; border-right: 1px solid var(--line); }
