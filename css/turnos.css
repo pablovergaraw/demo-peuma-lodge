@@ -1,0 +1,45 @@
+.tur-bar { padding: 10px 14px; margin-bottom: 12px; }
+.tur-bar .row { flex-wrap: wrap; gap: 8px; align-items: center; }
+.tur-log, .tur-razon { padding: 10px 14px; margin: 12px 0; }
+.tur-log ul, .tur-razon ul { margin: 6px 0 0; padding-left: 20px; }
+.tur-log li { margin-bottom: 4px; }
+.tur-mat-w { overflow-x: auto; padding: 6px; }
+.tur-mat { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 860px; }
+.tur-mat th { font-weight: 600; text-align: center; font-size: .85rem; }
+.tur-mat .tur-persona { text-align: left; min-width: 190px; white-space: nowrap; }
+
+.tur-hoy-h { color: #1A9BA0; border-bottom: 3px solid #1A9BA0; }
+.tur-c { text-align: center; border-radius: 8px; padding: 6px 4px; font-size: .78rem; cursor: pointer; min-width: 92px; background: #f2eee3; }
+.tur-trab { background: #fff; border: 1px solid #e3ded2; }
+.tur-trab:hover { border-color: #1A9BA0; }
+.tur-ar { font-weight: 700; }
+.tur-hor { color: #5B6670; font-size: .72rem; }
+.tur-a-cocina { background: #fff6e6; } .tur-a-limpieza { background: #e9f6f7; } .tur-a-mantencion { background: #efe7de; }
+.tur-a-lavanderia { background: #eef0fb; } .tur-a-recepcion { background: #e8f3ec; }
+.tur-libre { background: repeating-linear-gradient(45deg, #e9e4d6, #e9e4d6 6px, #f1ede1 6px, #f1ede1 12px); color: #8B5E3C; font-weight: 800; letter-spacing: .08em; }
+.tur-hoy { outline: 2px solid #1A9BA0; }
+.tur-yo th, .tur-yo .tur-persona b { color: #1F3D2B; }
+.tur-warn { color: #c0392b; font-size: .85rem; }
+.tur-okk { color: #1F7A4D; }
+.tur-sep th { text-align: left !important; padding-top: 14px; color: #5B6670; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+.tur-cov { text-align: center; border-radius: 8px; padding: 6px 8px; font-weight: 700; font-size: .85rem; cursor: help; }
+.tur-ok { background: #d4ecdc; color: #1F5E3A; }
+.tur-justo { background: #fbebc4; color: #8a5a00; }
+.tur-falta { background: #f6cfcb; color: #9b2c20; }
+.tur-leyenda { display: flex; gap: 8px; margin: 10px 0; }
+.tur-leyenda .tur-cov { cursor: default; font-weight: 600; }
+.tur-dem td, .tur-dem th { text-align: center; }
+.tur-dcell { white-space: nowrap; }
+.tur-dcell b { display: inline-block; min-width: 22px; margin: 0 4px; }
+.tur-add { margin-top: 12px; align-items: end; }
+.tur-ex { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.tur-ex input { width: 52px; }
+.tur-prefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.tur-pr { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #eee9dc; }
+.tur-pr-n { min-width: 180px; display: flex; align-items: center; gap: 8px; }
+.tur-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tur-chip { cursor: pointer; border: 2px solid #e3ded2; background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; }
+.tur-chip.on { border-color: #1A9BA0; background: rgba(26,155,160,.12); font-weight: 700; }
+.tur-chip:disabled { cursor: default; opacity: .8; }
+.tur-widget p { margin: 6px 0; }
+@media (max-width: 760px) { .tur-mat .tur-persona { min-width: 150px; } }

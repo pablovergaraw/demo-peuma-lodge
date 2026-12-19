@@ -1,0 +1,71 @@
+/* Cocina · prefijo .coc- */
+.coc-wrap{--v:#1F3D2B;--t:#1A9BA0;--m:#8B5E3C;--cr:#F5EFE4;--p:#5B6670}
+.coc-gap{margin-top:16px}
+.coc-tabs{margin-bottom:14px}
+.coc-kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:12px;margin-bottom:16px}
+.coc-kpi-big{background:var(--v);color:#fff}
+.coc-kpi-big .kpi-num{font-size:2.6rem;color:#fff}
+.coc-kpi-big .kpi-label,.coc-kpi-big .kpi-sub{color:#e8efe9}
+.coc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.coc-list li{padding:6px 0;border-bottom:1px dashed #e4dccb}
+.coc-list li:last-child{border:0}
+.coc-hoy-menu{padding:8px 0;border-bottom:1px dashed #e4dccb}
+.coc-hoy-menu:last-of-type{border:0}
+.coc-diet{margin-left:2px}
+.coc-wa{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.coc-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end}
+.coc-chart-col{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:10px}
+.coc-chart-col.coc-hoy{background:#f5efe4}
+.coc-bars{display:flex;align-items:flex-end;gap:3px;height:140px;width:100%;justify-content:center}
+.coc-bar-wrap{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;flex:1;max-width:22px}
+.coc-bar-n{font-size:.68rem;color:var(--p);margin-bottom:2px}
+.coc-bar{width:100%;min-height:3px;border-radius:4px 4px 0 0}
+.coc-bar-desayuno{background:#d9a441}
+.coc-bar-almuerzo{background:#1A9BA0}
+.coc-bar-cena{background:#1F3D2B}
+.coc-chart-lbl{font-size:.8rem;font-weight:700;text-align:center;margin-top:6px}
+.coc-chart-lbl small{display:block;font-weight:400;color:var(--p)}
+.coc-leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--p);margin-top:10px;align-items:center}
+.coc-leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+/* menú */
+.coc-regla p{margin:0 0 10px}
+.coc-regla-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.coc-extra input{width:64px;margin-left:6px}
+.coc-menu-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.coc-tabla-wrap{overflow-x:auto}
+.coc-tabla{width:100%;border-collapse:separate;border-spacing:6px}
+.coc-tabla th{text-align:left;font-size:.85rem;padding:4px 6px;vertical-align:top}
+.coc-tabla th small{display:block;color:var(--p);font-weight:400}
+.coc-cell{background:#fff;border:1px solid #e4dccb;border-radius:10px;padding:8px 10px;cursor:pointer;vertical-align:top;min-width:170px;transition:box-shadow .15s}
+.coc-cell:hover{box-shadow:0 2px 8px rgba(31,61,43,.18)}
+.coc-cell.coc-conf{background:#fdecea;border-color:#d9534f}
+.coc-cell.coc-pasado{opacity:.6}
+.coc-vacio{border-style:dashed;background:#faf7f0}
+.coc-fila-hoy th b{color:var(--t)}
+.coc-plato{font-weight:700;font-size:.9rem;color:var(--v)}
+.coc-postre,.coc-alt{font-size:.78rem;color:var(--p);margin-top:2px}
+.coc-warn{font-size:.76rem;color:#b3261e;margin-top:4px;font-weight:600}
+.coc-warn-d{color:#9a6700}
+.coc-cn{font-size:.72rem;color:var(--p);margin-top:4px}
+.coc-lg{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px;border:1px solid #ccc}
+.coc-lg-ok{background:#fff}.coc-lg-bad{background:#fdecea;border-color:#d9534f}.coc-lg-d{background:#fff3cd;border-color:#e0b100}
+.coc-int-scroll{max-height:560px;overflow:auto}
+.coc-sub{font-size:.8rem;margin:2px 0 8px}
+.coc-aviso{background:#fff3cd;border:1px solid #e0b100;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.88rem}
+.coc-ok-box{background:#e6f4ea;border:1px solid #5aa469;border-radius:10px;padding:8px 12px;margin:8px 0}
+.coc-opts{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;margin:8px 0}
+.coc-opt{text-align:left;border:1px solid #ddd3bf;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit}
+.coc-opt.sel{border-color:var(--t,#1A9BA0);box-shadow:0 0 0 2px rgba(26,155,160,.35)}
+.coc-opt-bad{background:#f3f1ee;color:#777}
+.coc-opt-n{font-weight:700}
+.coc-opt-r{font-size:.78rem;color:#b3261e}
+.coc-opt-r.coc-ok{color:#2e7d32}
+.coc-opt-d{color:#9a6700}
+.coc-m-form{margin-top:10px}
+/* recetario */
+.coc-recetas-top{margin-bottom:12px;align-items:center}
+.coc-ing{list-style:none;padding:0;margin:8px 0 2px;font-size:.85rem}
+.coc-ing li{display:flex;justify-content:space-between;border-bottom:1px dotted #e4dccb;padding:2px 0}
+.coc-receta .btn{margin-top:8px}
+.coc-falta td{background:#fff6f5}
+@media(max-width:900px){.coc-kpis{grid-template-columns:repeat(2,1fr)}.coc-menu-layout{grid-template-columns:1fr}.coc-chart{gap:3px}}

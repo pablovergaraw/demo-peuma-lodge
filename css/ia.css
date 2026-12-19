@@ -1,0 +1,54 @@
+.ia-motor{font-size:.85rem;color:var(--piedra,#5B6670);background:#fff;border:1px solid #0001;border-radius:99px;padding:.35rem .8rem}
+.ia-kpis{margin-bottom:1rem}
+.ia-wrap{display:grid;grid-template-columns:340px 1fr;gap:0;border:1px solid #0001;border-radius:14px;overflow:hidden;background:#fff;height:calc(100vh - 360px);min-height:480px}
+.ia-list{border-right:1px solid #0001;display:flex;flex-direction:column;min-height:0;background:#fbf8f2}
+.ia-filtros{padding:.6rem;border-bottom:1px solid #0001}
+.ia-filtros .tabs{display:flex;flex-wrap:wrap;gap:.25rem}
+.ia-lscroll{overflow:auto;flex:1}
+.ia-conv{display:flex;gap:.7rem;padding:.75rem;border-bottom:1px solid #0000000d;cursor:pointer}
+.ia-conv:hover{background:#1A9BA010}
+.ia-conv.act{background:#1A9BA01f}
+.ia-av{width:38px;height:38px;border-radius:50%;background:#1F3D2B;color:#F5EFE4;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.ia-av-lg{width:44px;height:44px}
+.ia-cmain{min-width:0;flex:1}
+.ia-crow{display:flex;justify-content:space-between;gap:.5rem}
+.ia-chora{font-size:.72rem;color:#5B6670}
+.ia-cprev{font-size:.82rem;color:#5B6670;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:.1rem 0 .3rem}
+.ia-cbadges{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}
+.ia-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ia-dot.on{background:#1A9BA0}.ia-dot.off{background:#b9b9b9}
+.ia-unread{background:#25D366;color:#fff;border-radius:99px;font-size:.7rem;font-weight:700;padding:.05rem .45rem;margin-left:auto}
+.ia-chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:#ece5d8}
+.ia-chead{display:flex;gap:.8rem;align-items:center;padding:.7rem 1rem;background:#fff;border-bottom:1px solid #0001;flex-wrap:wrap}
+.ia-hinfo{display:flex;flex-direction:column;min-width:140px}
+.ia-hact{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-left:auto}
+.ia-etapa{font-size:.8rem;display:flex;gap:.3rem;align-items:center}
+.ia-sw{display:flex;align-items:center;gap:.4rem;font-size:.8rem;cursor:pointer}
+.ia-sw input{display:none}
+.ia-slider{width:34px;height:19px;border-radius:99px;background:#bbb;position:relative;transition:.2s}
+.ia-slider:after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s}
+.ia-sw input:checked+.ia-slider{background:#1A9BA0}
+.ia-sw input:checked+.ia-slider:after{left:17px}
+.ia-body{flex:1;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.ia-msg{display:flex;flex-direction:column;max-width:78%}
+.ia-msg.ia-in{align-self:flex-start}
+.ia-msg.ia-out{align-self:flex-end;align-items:flex-end}
+.ia-bub{background:#fff;border-radius:12px 12px 12px 3px;padding:.5rem .7rem;box-shadow:0 1px 1px #0002;font-size:.9rem;line-height:1.35}
+.ia-out .ia-bub{background:#d9fdd3;border-radius:12px 12px 3px 12px}
+.ia-adm .ia-bub{background:#dbeafe}
+.ia-tag{display:inline-block;font-size:.65rem;font-weight:700;background:#1A9BA0;color:#fff;border-radius:6px;padding:0 .35rem;margin-bottom:.2rem}
+.ia-tag-adm{background:#1F3D2B}
+.ia-hora{font-size:.65rem;color:#5B6670;text-align:right;margin-top:.15rem}
+.ia-chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.25rem;justify-content:flex-end}
+.ia-chip{font-size:.72rem;background:#fff;border:1px solid #1A9BA066;color:#126a6e;border-radius:99px;padding:.15rem .55rem}
+.ia-chip-warn{border-color:#d9822b88;color:#9a5b12}
+.ia-typing{display:flex;gap:4px;padding:.7rem .9rem}
+.ia-typing span{width:7px;height:7px;border-radius:50%;background:#8a8a8a;animation:iaB 1s infinite}
+.ia-typing span:nth-child(2){animation-delay:.15s}.ia-typing span:nth-child(3){animation-delay:.3s}
+@keyframes iaB{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.ia-comp,.ia-sim{display:flex;gap:.5rem;padding:.55rem .8rem;background:#fff;border-top:1px solid #0001;align-items:center}
+.ia-comp input,.ia-sim input{flex:1;border:1px solid #0002;border-radius:99px;padding:.45rem .8rem;font:inherit;min-width:0}
+.ia-sim{background:#fff7e0;border-top:2px dashed #d9a521}
+.ia-simlabel{font-size:.75rem;font-weight:700;color:#8a6200;white-space:nowrap}
+.ia-widget p{margin:.2rem 0 .6rem}
+@media(max-width:900px){.ia-wrap{grid-template-columns:1fr;height:auto}.ia-lscroll{max-height:220px}.ia-chat{min-height:520px}.ia-msg{max-width:92%}}
