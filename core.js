@@ -2,7 +2,8 @@
 (function () {
 'use strict';
 const W = window;
-const LS_DB = 'peuma_demo_v1', LS_SES = 'peuma_sesion_v1';
+const LS_DB = 'peuma_demo_v3', LS_SES = 'peuma_sesion_v3';
+try { ['peuma_demo_v1', 'peuma_sesion_v1'].forEach(k => localStorage.removeItem(k)); } catch (e) { }
 
 /* ---------- utilidades ---------- */
 const pad = n => String(n).padStart(2, '0');
