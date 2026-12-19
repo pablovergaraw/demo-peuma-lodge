@@ -42,7 +42,37 @@
     }).join('');
   }
 
+  function esAdm() { if (typeof esAdminU === 'function') { try { return !!esAdminU(); } catch (e) {} } return !!usuario && usuario.tipo === 'admin'; }
+  function tRol(a) { if (typeof tieneRol === 'function') { try { return !!tieneRol(a); } catch (e) {} } return a === 'recepcion' ? esRecep(usuario) : esMant(usuario); }
+  function soloMant() { return !esAdm() && !tRol('recepcion') && !puede('servicios_gestionar'); }
+  function prepMant(fecha) { return prepList(fecha).filter(function (p) { return p.a.prep.area === 'mantencion'; }); }
+  function prepDetalle(p) {
+    var r = p.i.reservaId && typeof reservaPorId === 'function' ? reservaPorId(p.i.reservaId) : null;
+    return 'para las ' + E(p.i.hora) + ' (' + E(reservaNom(p.i.reservaId)) + ', ' + (p.i.pax || 1) + ' pax)';
+  }
+  function prepFila(p, compacto) {
+    var ok = !!p.i.prepHecha;
+    return '<div class="' + (compacto ? 'srv-wrow' : 'card srv-enc' + (ok ? ' srv-ok' : '')) + '"><div class="' + (compacto ? 'srv-wt' : 'srv-enc-main') + '">🔥 <b>' + E(p.hp) + '</b> ' + E(p.a.prep.texto || 'Preparar ' + p.a.nombre) + '<div class="muted">→ ' + prepDetalle(p) + '</div></div>' +
+      (ok ? '<span class="badge b-ok">Listo</span>' : '<button class="btn btn-primary ' + (compacto ? 'btn-sm' : 'srv-enc-btn') + '" data-listo="' + E(p.i.id) + '">Listo ✓</button>') + '</div>';
+  }
+  function vistaEncendidos() {
+    var h = '<div class="view-head"><div class="vh-txt"><h2>🔥 Encendidos y preparaciones</h2></div></div>';
+    [0, 1].forEach(function (d) {
+      var l = prepMant(addDias(H(), d));
+      h += '<h3 class="srv-enc-h">' + (d === 0 ? 'Hoy' : 'Mañana') + ' · ' + fmtFecha(addDias(H(), d), 'corta') + '</h3>' + (l.length ? l.map(function (p) { return prepFila(p); }).join('') : '<div class="empty">Nada que preparar ✨</div>');
+    });
+    return h;
+  }
+  function marcarListo(id) {
+    var i = arr('inscripciones').find(function (x) { return x.id === id; }); if (!i) return;
+    var a = arr('amenidades').find(function (x) { return x.id === i.amenidadId; }) || { nombre: i.amenidadId };
+    i.prepHecha = true; i.prepHechaPor = usuario && usuario.id; guardar();
+    notificar({ para: 'recepcion', texto: (a.prep && a.prep.texto || 'Preparación') + ' listo (' + a.nombre + ' ' + i.hora + ')', ico: '🔥', vista: 'servicios' });
+    toast('Listo ✓ · recepción avisada');
+  }
+
   function vistaServicios() {
+    if (soloMant()) return vistaEncendidos();
     var f = fechaSel(), ro = soloLectura(), ams = arr('amenidades');
     var tabs = [0, 1, 2].map(function (d) { var ff = addDias(H(), d); return '<button class="tab' + (UI.dia === d ? ' active' : '') + '" data-dia="' + d + '">' + (d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : nombreDia(ff)) + ' · ' + fmtFecha(ff, 'corta') + '</button>'; }).join('');
     var filas = ams.map(function (a) {
@@ -102,6 +132,7 @@
 
   function bind(root) {
     onE(root, 'click', function (e) {
+      var lb = e.target.closest('[data-listo]'); if (lb) { marcarListo(lb.getAttribute('data-listo')); render(); return; }
       var t = e.target.closest('[data-dia],[data-add],[data-ver],[data-cachos]'); if (!t) return;
       if (t.dataset.dia != null && t.hasAttribute('data-dia')) { UI.dia = +t.dataset.dia; render(); }
       else if (t.dataset.add) { var p = t.dataset.add.split('|'); modalInscribir(p[0], p[1]); }
@@ -115,8 +146,26 @@
   registrarWidget('srv_prep', {
     orden: 12, visible: function (u) { return esMant(u) || puede('mantencion_ver'); },
     render: function () {
-      var l = prepList(H());
-      return '<div class="card"><div class="card-head"><h3>♨️ Preparaciones de hoy</h3></div>' + (l.length ? l.map(function (p) { return '<div class="srv-wrow"><b>' + E(p.hp) + '</b> <b>' + E(p.a.prep.texto || 'Preparar') + '</b> <span class="muted">(' + E(p.a.nombre) + ' a las ' + E(p.i.hora) + ' · ' + E(reservaNom(p.i.reservaId)) + ')</span></div>'; }).join('') : '<div class="empty">Nada por preparar hoy</div>') + '<button class="btn btn-sm btn-ghost" data-irsrv>Ver servicios</button></div>';
+      var l = prepMant(H()).filter(function (p) { return !p.i.prepHecha; }).slice(0, 5);
+      return '<div class="card"><div class="card-head"><h3>🔥 Por encender hoy</h3></div>' + (l.length ? l.map(function (p) { return prepFila(p, true); }).join('') : '<div class="muted">Nada por preparar 🌿</div>') + '<button class="btn btn-sm btn-ghost" data-irsrv>Ver todo</button></div>';
+    },
+    bind: function (root) {
+      root.addEventListener('click', function (e) {
+        var lb = e.target.closest('[data-listo]'); if (lb) { marcarListo(lb.getAttribute('data-listo')); render(); return; }
+        if (e.target.closest('[data-irsrv]')) irA('servicios');
+      });
+    }
+  });
+
+  registrarWidget('srv_hoy', {
+    orden: 14, visible: function (u) { return esRecep(u) || puede('servicios_gestionar') || esAdm(); },
+    render: function () {
+      var l = arr('inscripciones').filter(function (i) { return i.fecha === H() && i.estado !== 'cancelada'; }).sort(function (a, b) { return a.hora < b.hora ? -1 : 1; });
+      var ms = l.slice(0, 6).map(function (i) {
+        var a = arr('amenidades').find(function (x) { return x.id === i.amenidadId; }) || { nombre: i.amenidadId, emoji: '✨' };
+        return '<div class="srv-hoy-l"><b>' + E(i.hora) + '</b> ' + E(a.emoji || '') + ' ' + E(a.nombre) + ' <span class="muted">· ' + E(reservaNom(i.reservaId)) + ' · ' + (i.pax || 1) + 'p</span></div>';
+      }).join('');
+      return '<div class="card"><div class="card-head"><h3>♨️ Servicios de hoy</h3></div>' + (ms || '<div class="muted">Sin inscripciones hoy</div>') + (l.length > 6 ? '<div class="muted">+' + (l.length - 6) + ' más</div>' : '') + '<button class="btn btn-sm btn-ghost" data-irsrv>Ver servicios</button></div>';
     },
     bind: function (root) { var b = root.querySelector('[data-irsrv]'); if (b) b.onclick = function () { irA('servicios'); }; }
   });

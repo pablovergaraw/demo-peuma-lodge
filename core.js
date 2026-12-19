@@ -50,12 +50,12 @@ W.emit = (e, d) => (bus[e] || []).forEach(fn => { try { fn(d); } catch (x) { con
 
 /* ---------- constantes de dominio ---------- */
 W.AREAS = {
-  recepcion: { label: 'Recepción', ico: '🛎️', color: '#1A9BA0' },
+  recepcion: { label: 'Recepción', ico: '🛎️', color: '#2398D1' },
   cocina: { label: 'Cocina', ico: '🍳', color: '#C2762B' },
-  mantencion: { label: 'Mantención', ico: '🔧', color: '#8B5E3C' },
-  lavanderia: { label: 'Lavandería', ico: '🧺', color: '#5B6670' },
-  limpieza: { label: 'Limpieza', ico: '🧹', color: '#4C8B5A' },
-  admin: { label: 'Administración', ico: '🏔️', color: '#1F3D2B' }
+  mantencion: { label: 'Mantención', ico: '🔧', color: '#6C6C6C' },
+  lavanderia: { label: 'Lavandería', ico: '🧺', color: '#3F8DB7' },
+  limpieza: { label: 'Limpieza', ico: '🧹', color: '#1ABC9C' },
+  admin: { label: 'Administración', ico: '🏔️', color: '#1B6E9C' }
 };
 W.PLAN_LABEL = { desayuno: 'Solo desayuno', media_pension: 'Media pensión', pension_completa: 'Pensión completa' };
 W.CANAL_LABEL = { booking: 'Booking', whatsapp: 'WhatsApp', directo: 'Directo', airbnb: 'Airbnb', agencia: 'Agencia / Expedia' };
@@ -86,7 +86,7 @@ W.PLANTILLAS_PERMISOS = {
   admin: { label: 'Administración', lista: 'all' },
   recepcion: { label: 'Recepción', lista: ['reservas_ver', 'reservas_gestionar', 'inbox_huespedes', 'servicios_gestionar', 'aseo_gestionar', 'cachos_gestionar', 'cachos_ver_todos', 'turnos_ver', 'equipo_ver', 'mantencion_ver'] },
   cocina: { label: 'Cocina', lista: ['cocina', 'inventario_alimentos', 'pedidos_proveedores', 'cachos_ver_todos', 'turnos_ver'] },
-  mantencion: { label: 'Mantención', lista: ['mantencion_ver', 'mantencion_gestionar', 'cachos_gestionar', 'cachos_ver_todos', 'inventario_general', 'turnos_ver'] },
+  mantencion: { label: 'Mantención', lista: ['mantencion_ver', 'mantencion_gestionar', 'inventario_general', 'turnos_ver'] },
   lavanderia: { label: 'Lavandería', lista: ['inventario_general', 'turnos_ver', 'cachos_ver_todos'] },
   limpieza: { label: 'Limpieza', lista: ['aseo_gestionar', 'turnos_ver'] },
   practicante: { label: 'Practicante (básico)', lista: ['turnos_ver'] }
@@ -167,7 +167,36 @@ const vistas = {}, widgets = {};
 W.VISTAS = vistas;
 W.registrarVista = (key, d) => { vistas[key] = Object.assign({ key, orden: 50, grupo: 'Operación', huesped: false, ico: '•', titulo: key }, d); };
 W.registrarWidget = (key, d) => { widgets[key] = Object.assign({ key, orden: 50 }, d); };
-const visibleV = v => { try { return !v.visible || v.visible(W.usuario); } catch (e) { return false; } };
+W.rolesDe = u => !u ? [] : u.tipo === 'admin' ? ['admin'] : (u.tipo === 'practicante' && u.roles && u.roles.length) ? u.roles.slice() : [u.area];
+W.esAdminU = () => !!(W.usuario && W.usuario.tipo === 'admin');
+W.tieneRol = a => W.esAdminU() || W.rolesDe(W.usuario).includes(a);
+W.PERFIL = {
+  recepcion: ['inicio', 'reservas', 'inbox', 'servicios', 'habitaciones', 'cachos', 'turnos', { key: 'ia_wa', orden: -20 }, { key: 'srv_hoy', orden: -10 }],
+  cocina: ['inicio', 'cocina', 'inventario', 'cachos', 'turnos', { key: 'cocina_hoy', orden: -20 }, { key: 'inventario_bajo', orden: -10 }],
+  mantencion: ['inicio', 'cachos', 'servicios', 'mantencion', 'turnos', { key: 'inventario', titulo: 'Herramientas', orden: 900 }, { key: 'srv_prep', orden: -20 }],
+  lavanderia: ['inicio', 'habitaciones', { key: 'inventario', titulo: 'Ropa blanca' }, 'cachos', 'turnos', { key: 'lav_hoy', orden: -20 }],
+  limpieza: ['inicio', 'habitaciones', 'cachos', 'turnos', { key: 'aseo_hoy', orden: -20 }]
+};
+/* entrada de perfil para una key (null si no aplica); admin -> null siempre */
+function perfilDe(key) {
+  if (W.esAdminU() || !W.usuario) return null;
+  let best = null;
+  W.rolesDe(W.usuario).forEach(a => (W.PERFIL[a] || []).forEach((e, i) => {
+    const o = typeof e === 'string' ? { key: e } : e;
+    if (o.key !== key) return;
+    const ord = o.orden != null ? o.orden : (key === 'turnos' ? 800 : i * 10);
+    if (!best || ord < best.orden) best = { titulo: o.titulo || (key === 'turnos' ? 'Mi horario' : null), orden: ord };
+  }));
+  return best;
+}
+const visibleV = v => {
+  try {
+    if (!W.usuario || v.huesped || W.esAdminU()) return !v.visible || v.visible(W.usuario);
+    return !!perfilDe(v.key);
+  } catch (e) { return false; }
+};
+const tituloV = v => { const p = perfilDe(v.key); return (p && p.titulo) || v.titulo; };
+const ordenV = v => { const p = perfilDe(v.key); return p ? p.orden : v.orden; };
 let actual = { key: null, params: null };
 
 /* ---------- notificaciones y actividad ---------- */
@@ -220,7 +249,7 @@ function confirmar(titulo, texto, label, fn) {
 }
 
 /* ---------- navegación y render ---------- */
-const logo = (h) => '<svg class="logo-svg" style="height:' + (h || 34) + 'px;width:' + Math.round((h || 34) * 56 / 44) + 'px"><use href="#peuma-logo"/></svg>';
+const logo = (h) => '<img class="logo-img" src="img/logo-peuma-t.png" alt="Peuma Lodge" style="height:' + (h || 34) + 'px;width:' + Math.round((h || 34) * 273 / 175) + 'px">';
 W.irA = (key, params) => {
   actual = { key, params: params || null };
   render(); cerrarMenus(); const sb = qs('.sidebar'); if (sb) sb.classList.remove('open');
@@ -235,12 +264,13 @@ function render() {
   try { v.bind && v.bind(root, actual.params); } catch (e) { console.error(e); root.insertAdjacentHTML('beforeend', errorCard(v, e)); }
   window.scrollTo(0, y);
   qsa('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === v.key));
-  const t = qs('#topbar-title'); if (t) t.textContent = v.titulo;
+  const t = qs('#topbar-title'); if (t) t.textContent = tituloV(v);
+  qsa('.bn-item[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === v.key));
 }
 W.render = render;
 const errorCard = (v, e) => '<div class="card err"><b>⚠️ Esta sección no se pudo mostrar</b><p class="muted">' + esc(v.titulo) + ': ' + esc(e && e.message) + '</p></div>';
 function primeraVista() {
-  const arr = Object.values(vistas).filter(v => !!v.huesped === (W.usuario && W.usuario.rol === 'huesped') && visibleV(v)).sort((a, b) => a.orden - b.orden);
+  const arr = Object.values(vistas).filter(v => !!v.huesped === (W.usuario && W.usuario.rol === 'huesped') && visibleV(v)).sort((a, b) => ordenV(a) - ordenV(b));
   return arr.find(v => v.key === 'inicio') || arr[0];
 }
 
@@ -248,23 +278,31 @@ function primeraVista() {
 const GRUPOS = ['General', 'Operación', 'Huéspedes', 'Cocina', 'Equipo', 'Ajustes'];
 function iniciales(n) { return String(n || '?').split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase(); }
 function shellStaff() {
-  const u = W.usuario, a = W.AREAS[u.area] || W.AREAS.admin;
+  const u = W.usuario, a = W.AREAS[u.area] || W.AREAS.admin, adm = W.esAdminU();
   const items = Object.values(vistas).filter(v => !v.huesped && visibleV(v));
-  const gs = GRUPOS.concat(items.map(v => v.grupo).filter(g => !GRUPOS.includes(g)));
-  let nav = '';
-  gs.filter((g, i) => gs.indexOf(g) === i).forEach(g => {
-    const its = items.filter(v => (v.key === 'inicio' ? 'General' : v.grupo) === g).sort((x, y) => x.orden - y.orden);
-    if (!its.length) return;
-    if (g !== 'General') nav += '<div class="sb-section">' + esc(g) + '</div>';
-    its.forEach(v => nav += '<button class="sb-item" data-nav="' + esc(v.key) + '"><span class="ico">' + v.ico + '</span>' + esc(v.titulo) + '</button>');
-  });
-  qs('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="sb-head">' + logo(34) + '<div><b>Peuma Lodge</b><small>Futaleufú</small></div></div><nav>' + nav + '</nav><div class="sb-foot">Demo · datos ficticios<br>Perfil: ' + esc(a.label) + '</div></aside><div class="sb-ov"></div>' +
-    '<div class="main-col"><header class="topbar"><button class="icon-btn hamb" id="hamb">☰</button><h1 id="topbar-title"></h1>' +
+  const btn = v => '<button class="sb-item" data-nav="' + esc(v.key) + '"><span class="ico">' + v.ico + '</span>' + esc(tituloV(v)) + '</button>';
+  let nav = '', plano = [];
+  if (!adm) { plano = items.slice().sort((x, y) => ordenV(x) - ordenV(y)); nav = plano.map(btn).join(''); }
+  else {
+    const gs = GRUPOS.concat(items.map(v => v.grupo).filter(g => !GRUPOS.includes(g)));
+    gs.filter((g, i) => gs.indexOf(g) === i).forEach(g => {
+      const its = items.filter(v => (v.key === 'inicio' ? 'General' : v.grupo) === g).sort((x, y) => x.orden - y.orden);
+      if (!its.length) return;
+      if (g !== 'General') nav += '<div class="sb-section">' + esc(g) + '</div>';
+      its.forEach(v => { nav += btn(v); plano.push(v); });
+    });
+  }
+  const corto = t => { t = String(t).replace(/^Habitaciones y aseo$/, 'Habitaciones'); return t.length > 12 ? t.split(' ')[0] : t; };
+  const bn = plano.slice(0, 4).map(v => '<button class="bn-item" data-nav="' + esc(v.key) + '"><span class="ico">' + v.ico + '</span><span class="bn-t">' + esc(corto(tituloV(v))) + '</span></button>').join('') +
+    '<button class="bn-item" id="bn-mas"><span class="ico">☰</span><span class="bn-t">Más</span></button>';
+  qs('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="sb-head">' + logo(44) + '</div><nav>' + nav + '</nav><div class="sb-foot">Demo · datos ficticios<br>Perfil: ' + esc(a.label) + '</div></aside><div class="sb-ov"></div>' +
+    '<div class="main-col"><header class="topbar"><button class="icon-btn hamb" id="hamb">☰</button><span class="tb-logo">' + logo(28) + '</span><h1 id="topbar-title"></h1>' +
     '<button class="icon-btn" id="bell" title="Notificaciones">🔔<span class="ntf-count" id="ntf-count" style="display:none">0</span></button>' +
     '<button class="avatar" id="avatar" style="background:' + esc(u.color || a.color) + '" title="' + esc(u.nombre) + '">' + esc(u.iniciales || iniciales(u.nombre)) + '</button>' +
-    '<div class="dropdown hidden" id="dd"></div></header><main class="content" id="view"></main></div></div>';
+    '<div class="dropdown hidden" id="dd"></div></header><main class="content" id="view"></main></div><nav class="bottom-nav">' + bn + '</nav></div>';
+  const abrir = () => { qs('.sidebar').classList.toggle('open'); qs('.sb-ov').classList.toggle('open'); };
   qsa('[data-nav]').forEach(b => b.addEventListener('click', () => W.irA(b.dataset.nav)));
-  qs('#hamb').addEventListener('click', () => { qs('.sidebar').classList.toggle('open'); qs('.sb-ov').classList.toggle('open'); });
+  qs('#hamb').addEventListener('click', abrir); qs('#bn-mas').addEventListener('click', abrir);
   qs('.sb-ov').addEventListener('click', () => { qs('.sidebar').classList.remove('open'); qs('.sb-ov').classList.remove('open'); });
   qs('#bell').addEventListener('click', e => { e.stopPropagation(); menuNotifs(); });
   qs('#avatar').addEventListener('click', e => { e.stopPropagation(); menuUsuario(); });
@@ -299,7 +337,9 @@ function menuUsuario() {
   const u = W.usuario, d = qs('#dd'), a = W.AREAS[u.area] || {};
   d.innerHTML = '<div class="dropdown-head">' + esc(u.nombre) + '<br><small class="muted">' + esc(a.label || '') + (u.tipo === 'practicante' ? ' · Practicante' : '') + '</small></div>' +
     '<button class="menu-item" id="m-cambiar"><b>Cambiar de perfil</b><small>Volver a la pantalla de entrada</small></button>' +
-    '<button class="menu-item" id="m-reset"><b>Reiniciar demo</b><small>Restaura los datos de ejemplo</small></button>';
+    '<button class="menu-item" id="m-reset"><b>Reiniciar demo</b><small>Restaura los datos de ejemplo</small></button>' +
+    '<div class="menu-item dd-pov"><b>Cambiar POV</b>' + povHtml() + '</div>';
+  const ps = qs('.dd-pov select', d); if (ps) ps.addEventListener('change', povCambiar);
   d.classList.remove('hidden'); d.onclick = e => e.stopPropagation();
   qs('#m-cambiar').addEventListener('click', verLogin);
   qs('#m-reset').addEventListener('click', () => { cerrarMenus(); reiniciarDemo(); });
@@ -316,13 +356,13 @@ W.entrarComo = (ses) => entrar(ses, true);
 
 /* ---------- login y sesión ---------- */
 const PERFILES = [
-  { id: 's1', t: 'Administración', d: 'Todo el lodge de un vistazo: reservas, equipo, permisos, cachos y mantención.' },
-  { id: 's2', t: 'Recepción', d: 'Llegadas, calendario, inscripciones a servicios y mensajes de huéspedes por WhatsApp.' },
-  { id: 's4', t: 'Cocina', d: 'Cuántos comen hoy, menú sin repeticiones, inventario y pedidos a proveedores.' },
-  { id: 's6', t: 'Mantención', d: 'Cachos asignados, tinajas a encender y el calendario de mantención de activos.' },
-  { id: 's7', t: 'Lavandería', d: 'Estado de ropa blanca, sábanas y toallas, y pedidos de insumos.' },
-  { id: 's8', t: 'Limpieza', d: 'Tablero de habitaciones: qué limpiar primero según las llegadas.' },
-  { id: 's10', t: 'Practicante', d: 'Un perfil con varios roles (recepción y limpieza) según el día que se necesite.' }
+  { id: 's1', t: 'Administración', d: 'Todo el lodge: reservas, equipo, permisos y cachos.' },
+  { id: 's2', t: 'Recepción', d: 'Llegadas, salidas, reservas y mensajes de huéspedes.' },
+  { id: 's4', t: 'Cocina', d: 'Cuántos comen hoy, menú del día e inventario de alimentos.' },
+  { id: 's6', t: 'Mantención', d: 'Tus cachos y los encendidos de tinajas, sauna y hot tub.' },
+  { id: 's7', t: 'Lavandería', d: 'Ropa blanca: sábanas y toallas por lavar y reponer.' },
+  { id: 's8', t: 'Limpieza', d: 'Qué habitaciones limpiar primero según las llegadas.' },
+  { id: 's10', t: 'Practicante', d: 'Recepción y limpieza, según el día.' }
 ];
 function leerSesion() { try { return JSON.parse(localStorage.getItem(LS_SES) || 'null'); } catch (e) { return null; } }
 function enCasa() {
@@ -349,31 +389,35 @@ function verLogin() {
   cerrarMenus(); W.cerrarModal(); localStorage.removeItem(LS_SES); W.usuario = null; document.body.classList.remove('modo-huesped');
   const sw = qs('#pov'); if (sw) sw.remove();
   const ec = enCasa(); const def = ec.find(x => x.g.id === 'g1') || ec[0];
-  qs('#app').innerHTML = '<div class="login"><div class="login-head">' + logo(64) + '<h1>Peuma Lodge</h1><p class="login-sub">Futaleufú · Patagonia · <i>Plataforma pensada para cómo opera Peuma</i></p></div>' +
+  qs('#app').innerHTML = '<div class="login"><div class="login-head">' + logo(110) + '<p class="login-sub">Elige tu perfil para entrar</p></div>' +
     '<div class="login-grid">' + PERFILES.map(p => {
       const s = W.staffPorId(p.id) || {}, a = W.AREAS[s.area] || {};
       return '<div class="perfil" role="button" tabindex="0" data-staff="' + p.id + '"><div class="avatar-sm" style="background:' + esc(s.color || a.color) + '">' + esc(s.iniciales || iniciales(s.nombre)) + '</div><div><b>' + esc(s.nombre || p.t) + '</b><span class="rol-tag">' + esc(p.t) + '</span><small>' + esc(p.d) + '</small></div></div>';
     }).join('') +
-    '<div class="perfil perfil-g" role="button" tabindex="0" data-huesped="1"><div class="avatar-sm" style="background:#1A9BA0">🧳</div><div><b>Huésped</b><span class="rol-tag">Portal móvil del huésped</span><small>Su estadía en el celular: servicios, menú, pedidos y asistente IA.</small>' +
+    '<div class="perfil perfil-g" role="button" tabindex="0" data-huesped="1"><div class="avatar-sm" style="background:#2398D1">🧳</div><div><b>Huésped</b><span class="rol-tag">Portal del huésped</span><small>Su estadía en el celular: servicios, menú y pedidos.</small>' +
     '<select id="sel-g">' + ec.map(x => '<option value="' + x.g.id + '|' + x.r.id + '"' + (def && x.g.id === def.g.id ? ' selected' : '') + '>' + esc(x.g.nombre) + ' · ' + esc((W.unidadPorId(x.r.unidadId) || {}).nombre) + '</option>').join('') + '</select></div></div></div>' +
-    '<p class="login-nota"><b>Punto de partida para conversar:</b> módulos, nombres y permisos se ajustan a cómo trabaja Peuma. Datos ficticios.</p></div>';
+    '<p class="login-nota">Demo con datos ficticios.</p></div>';
   const go = el => {
     if (el.dataset.staff) entrar({ staffId: el.dataset.staff });
     else { const [g, r] = qs('#sel-g').value.split('|'); entrar({ huespedId: g, reservaId: r }); }
   };
   qsa('.perfil').forEach(el => { el.addEventListener('click', e => { if (e.target.tagName === 'SELECT') return; go(el); }); el.addEventListener('keydown', e => { if (e.key === 'Enter') go(el); }); });
 }
+function povHtml() {
+  const cur = W.usuario.rol === 'huesped' ? 'g:' + W.usuario.huespedId + '|' + W.usuario.reservaId : 's:' + W.usuario.id;
+  return '<select>' + '<optgroup label="Staff">' + PERFILES.map(p => { const s = W.staffPorId(p.id) || {}; return '<option value="s:' + p.id + '"' + (cur === 's:' + p.id ? ' selected' : '') + '>' + esc(p.t + ' · ' + (s.nombre || '')) + '</option>'; }).join('') + '</optgroup>' +
+    '<optgroup label="Huéspedes en casa">' + enCasa().map(x => '<option value="g:' + x.g.id + '|' + x.r.id + '"' + (cur === 'g:' + x.g.id + '|' + x.r.id ? ' selected' : '') + '>Huésped · ' + esc(x.g.nombre) + '</option>').join('') + '</optgroup></select>';
+}
+function povCambiar(e) {
+  const v = e.target.value; W.cerrarModal();
+  if (v[0] === 's') entrar({ staffId: v.slice(2) }); else { const [g, r] = v.slice(2).split('|'); entrar({ huespedId: g, reservaId: r }); }
+}
 function povSwitcher() {
   let sw = qs('#pov'); if (sw) sw.remove();
   sw = document.createElement('div'); sw.id = 'pov'; sw.className = 'pov';
-  const cur = W.usuario.rol === 'huesped' ? 'g:' + W.usuario.huespedId + '|' + W.usuario.reservaId : 's:' + W.usuario.id;
-  sw.innerHTML = '<label>Cambiar POV</label><select>' + '<optgroup label="Staff">' + PERFILES.map(p => { const s = W.staffPorId(p.id) || {}; return '<option value="s:' + p.id + '"' + (cur === 's:' + p.id ? ' selected' : '') + '>' + esc(p.t + ' · ' + (s.nombre || '')) + '</option>'; }).join('') + '</optgroup>' +
-    '<optgroup label="Huéspedes en casa">' + enCasa().map(x => '<option value="g:' + x.g.id + '|' + x.r.id + '"' + (cur === 'g:' + x.g.id + '|' + x.r.id ? ' selected' : '') + '>Huésped · ' + esc(x.g.nombre) + '</option>').join('') + '</optgroup></select>';
+  sw.innerHTML = '<label>Cambiar POV</label>' + povHtml();
   document.body.appendChild(sw);
-  qs('select', sw).addEventListener('change', e => {
-    const v = e.target.value; W.cerrarModal();
-    if (v[0] === 's') entrar({ staffId: v.slice(2) }); else { const [g, r] = v.slice(2).split('|'); entrar({ huespedId: g, reservaId: r }); }
-  });
+  qs('select', sw).addEventListener('change', povCambiar);
 }
 
 /* ---------- Vista: INICIO ---------- */
@@ -381,26 +425,43 @@ const kpi = (n, l, s) => '<div class="kpi"><div class="kpi-num">' + n + '</div><
 W.registrarVista('inicio', {
   titulo: 'Inicio', ico: '🏠', orden: 0, grupo: 'General',
   render() {
-    const u = W.usuario, h = W.hoy(), hr = new Date().getHours();
+    const u = W.usuario, h = W.hoy(), hr = new Date().getHours(), adm = W.esAdminU(), roles = W.rolesDe(u);
     const saludo = hr < 12 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches';
     const R = lista('reservas').filter(r => r.estado !== 'cancelada');
     const llegan = R.filter(r => r.checkin === h), salen = R.filter(r => r.checkout === h && r.estado === 'en_casa');
     const occ = ocupadasHoy(), pax = W.paxEnCasa(h);
-    let kp;
-    if (u.area === 'cocina') { const c = W.comensales(h); kp = kpi(c.desayuno, 'Desayunos hoy', 'incluido en todas las tarifas') + kpi(c.almuerzo, 'Almuerzos hoy', 'pensión completa') + kpi(c.cena, 'Cenas hoy', 'media pensión y completa') + kpi(Object.values(c.dietas).reduce((a, b) => a + b, 0), 'Dietas especiales', Object.keys(c.dietas).join(', ') || 'ninguna'); }
-    else if (u.area === 'limpieza' || u.area === 'lavanderia') { const us = lista('unidades'); const n = k => us.filter(x => x.aseo === k).length; kp = kpi(n('sucia'), 'Por limpiar', 'unidades sucias') + kpi(n('en_limpieza'), 'En limpieza', 'ahora') + kpi(n('lista') + n('inspeccionada'), 'Listas', 'para recibir') + kpi(llegan.length, 'Llegadas hoy', 'prioridad de aseo'); }
-    else kp = kpi(pax, 'Pax en casa hoy', llegan.reduce((s, r) => s + r.pax, 0) + ' llegan hoy') + kpi(llegan.length, 'Llegadas hoy', 'check-in 15:30–22:00') + kpi(salen.length, 'Salidas hoy', 'check-out hasta 11:00') + kpi(Math.round(occ / 12 * 100) + '%', 'Ocupación', occ + ' de 12 unidades');
-    const ws = Object.values(widgets).filter(w => { try { return !w.visible || w.visible(u); } catch (e) { return false; } }).sort((a, b) => a.orden - b.orden);
-    const feed = lista('actividad').slice(0, 10);
-    return '<div class="view-head"><div class="vh-txt"><h2>' + saludo + ', ' + esc(String(u.nombre).split(' ')[0]) + '</h2><p>' + esc(W.fmtFecha(h, 'larga')) + ' · ' + esc((W.AREAS[u.area] || {}).label || '') + '</p></div></div>' +
-      '<div class="grid-4">' + kp + '</div>' +
+    let kp = '', cols = 4, feedOk = false;
+    if (adm) { feedOk = true; kp = kpi(pax, 'Pax en casa hoy', llegan.reduce((s, r) => s + r.pax, 0) + ' llegan hoy') + kpi(llegan.length, 'Llegadas hoy', 'check-in 15:30–22:00') + kpi(salen.length, 'Salidas hoy', 'check-out hasta 11:00') + kpi(Math.round(occ / 12 * 100) + '%', 'Ocupación', occ + ' de 12 unidades'); }
+    else if (roles.includes('recepcion')) { feedOk = true; cols = 3; kp = kpi(llegan.length, 'Llegadas', 'hoy') + kpi(salen.length, 'Salidas', 'hoy') + kpi(pax, 'En casa', 'personas'); }
+    else if (roles.includes('cocina')) { const c = W.comensales(h); kp = kpi(c.desayuno, 'Desayunos', 'hoy') + kpi(c.almuerzo, 'Almuerzos', 'hoy') + kpi(c.cena, 'Cenas', 'hoy') + kpi(Object.values(c.dietas).reduce((a, b) => a + b, 0), 'Dietas', Object.keys(c.dietas).join(', ') || 'ninguna'); }
+    const ws = Object.values(widgets).filter(w => { try { return adm ? (!w.visible || w.visible(u)) : (w.key !== 'turnos' && !!perfilDe(w.key)); } catch (e) { return false; } }).sort((a, b) => adm ? a.orden - b.orden : perfilDe(a.key).orden - perfilDe(b.key).orden);
+    const feed = feedOk ? lista('actividad').slice(0, adm ? 10 : 5) : [];
+    const sub = adm ? W.fmtFecha(h, 'larga') + ' · ' + ((W.AREAS[u.area] || {}).label || '') : W.fmtFecha(h, 'larga');
+    return '<div class="view-head"><div class="vh-txt"><h2>' + saludo + ', ' + esc(String(u.nombre).split(' ')[0]) + '</h2><p>' + esc(sub) + '</p></div></div>' +
+      (kp ? '<div class="grid-' + cols + ' kpis">' + kp + '</div>' : '') +
+      (!adm && !kp && ws.length ? '<h3 class="tu-dia">Tu día</h3>' : '') +
       (ws.length ? '<div class="grid-2 widgets">' + ws.map(w => '<div class="widget" data-w="' + esc(w.key) + '">' + safe(w, 'render') + '</div>').join('') + '</div>' : '') +
-      '<div class="card"><div class="card-head"><h3>Lo último</h3></div>' + (feed.length ? feed.map(a => '<div class="feed-i"><span>' + a.ico + '</span><div>' + esc(a.texto) + '<small class="muted"> · ' + relativo(a.cuando) + '</small></div></div>').join('') : '<div class="empty">Todavía no hay actividad.</div>') + '</div>';
+      (feedOk ? '<div class="card"><div class="card-head"><h3>Lo último</h3></div>' + (feed.length ? feed.map(a => '<div class="feed-i"><span>' + a.ico + '</span><div>' + esc(a.texto) + '<small class="muted"> · ' + relativo(a.cuando) + '</small></div></div>').join('') : '<div class="empty">Todavía no hay actividad.</div>') + '</div>' : '');
   },
   bind(root) {
     qsa('.widget', root).forEach(el => { const w = widgets[el.dataset.w]; if (w && w.bind) { try { w.bind(el); } catch (e) { console.error(e); } } });
   }
 });
+W.registrarWidget('aseo_hoy', {
+  orden: 10,
+  render() {
+    const h = W.hoy(), us = lista('unidades'), R = lista('reservas').filter(r => r.estado !== 'cancelada');
+    const llegaHoy = u => R.some(r => r.unidadId === u.id && r.checkin === h);
+    const sucias = us.filter(u => u.aseo === 'sucia');
+    const l = sucias.filter(llegaHoy).concat(sucias.filter(u => !llegaHoy(u))).slice(0, 5);
+    return '<div class="card"><div class="card-head"><h3>🧹 Limpiar primero</h3></div>' + (l.length ? l.map(u => '<div class="feed-i"><b>' + esc(u.nombre) + '</b>' + (llegaHoy(u) ? '<span class="badge b-warn">llegan hoy</span>' : '<span class="muted">sucia</span>') + '</div>').join('') : '<div class="empty">Todo limpio 🌿</div>') +
+      '<button class="btn btn-sm btn-ghost" data-ir-hab>Ver habitaciones</button></div>';
+  },
+  bind(el) { const b = qs('[data-ir-hab]', el); if (b) b.addEventListener('click', () => W.irA('habitaciones')); }
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 function safe(w, fn) { try { return w[fn](); } catch (e) { console.error(e); return '<div class="card err">⚠️ Widget no disponible</div>'; } }
 
 /* ---------- Vista: RESERVAS ---------- */
@@ -531,7 +592,7 @@ W.registrarVista('habitaciones', {
         const next = prox ? '🛬 ' + (prox.checkin === h ? '<b>hoy' + (prox.horaLlegada ? ' ~' + prox.horaLlegada : '') + '</b>' : W.fmtFecha(prox.checkin)) + ' · ' + esc(prox.nombreGrupo) : '<span class="muted">Sin próxima llegada</span>';
         return '<div class="card hb hb-' + u.aseo + '"><div class="card-head"><h3>' + esc(u.nombre) + '</h3><span class="badge ' + ASEO[u.aseo][1] + '">' + ASEO[u.aseo][0] + '</span></div>' + (prio ? '<div class="prio">⚡ Prioridad: llegan hoy</div>' : '') +
           '<p>' + who + '</p><p>' + next + '</p><small class="muted">' + (u.tipo === 'chalet' ? 'Chalet' : 'Habitación') + ' · ' + u.cap + ' pax' + (u.notas ? ' · ' + esc(u.notas) : '') + '</small>' +
-          '<div class="row" style="margin-top:10px">' + (u.aseo === 'ocupada' ? '' : '<select data-asig="' + u.id + '"><option value="">Asignar a…</option>' + limp.map(s => '<option value="' + s.id + '"' + (u.aseoPor === s.id ? ' selected' : '') + '>' + esc(s.nombre.split(' ')[0]) + '</option>').join('') + '</select>') +
+          '<div class="row" style="margin-top:10px">' + (u.aseo === 'ocupada' ? '' : (W.esAdminU() || W.puede('aseo_gestionar') ? '<select data-asig="' + u.id + '"><option value="">Asignar a…</option>' + limp.map(s => '<option value="' + s.id + '"' + (u.aseoPor === s.id ? ' selected' : '') + '>' + esc(s.nombre.split(' ')[0]) + '</option>').join('') + '</select>' : '')) +
           (sig ? '<button class="btn btn-primary btn-sm" data-adv="' + u.id + '">→ ' + ASEO[sig][0].replace(' ✔', '') + '</button>' : '') + '</div></div>';
       }).join('') + '</div>';
   },

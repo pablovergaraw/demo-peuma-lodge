@@ -176,7 +176,7 @@
     h += '<div class="card tur-mat-w"><table class="tur-mat"><thead><tr><th>Persona</th>' + DIAS.map(function (n, d) { var f = addDias(ws, d); return '<th class="' + (f === hoy() ? 'tur-hoy-h' : '') + '">' + DIAS3[d] + '<div class="muted">' + esc(fmtFecha(f, 'corta')) + '</div></th>'; }).join('') + '<th></th></tr></thead><tbody>';
     team.forEach(function (s) {
       var nlibres = libreDe(s, ws) === null ? 0 : 1;
-      h += '<tr class="' + (s.id === miId() ? 'tur-yo' : '') + '"><th class="tur-persona"><span class="avatar-sm" style="background:' + esc(s.color || '#5B6670') + '">' + esc(s.iniciales || '') + '</span> <div><b>' + esc(s.nombre) + '</b><div class="muted">' + (esPract(s) ? '🎓 Practicante · ' + rolesDe(s).map(function (r) { return ai(r).ico; }).join('') : esc(ai(s.area).label)) + (nlibres ? '' : ' · <span class="tur-warn">sin libre</span>') + '</div></div></th>';
+      h += '<tr class="' + (s.id === miId() ? 'tur-yo' : '') + '"><th class="tur-persona"><span class="avatar-sm" style="background:' + esc(s.color || '#5E5F61') + '">' + esc(s.iniciales || '') + '</span> <div><b>' + esc(s.nombre) + '</b><div class="muted">' + (esPract(s) ? '🎓 Practicante · ' + rolesDe(s).map(function (r) { return ai(r).ico; }).join('') : esc(ai(s.area).label)) + (nlibres ? '' : ' · <span class="tur-warn">sin libre</span>') + '</div></div></th>';
       for (var d = 0; d < 7; d++) h += celda(s, ws, d);
       h += '<td>' + (s.tel ? btnWA(s.tel, textoTurno(s, ws), '📲') : '') + '</td></tr>';
     });
@@ -236,7 +236,7 @@
     var g = gestor(), ps = equipo().filter(esPract);
     var h = '<div class="card"><div class="card-head">🎓 Practicantes: pueden cubrir más de un rol</div><p class="muted">Marca en qué áreas puede ayudar cada practicante. Al proponer turnos, se les asigna cada día donde más falta hace.</p>';
     h += ps.length ? ps.map(function (s) {
-      return '<div class="tur-pr"><div class="tur-pr-n"><span class="avatar-sm" style="background:' + esc(s.color || '#5B6670') + '">' + esc(s.iniciales || '') + '</span> <b>' + esc(s.nombre) + '</b></div><div class="tur-chips">' + AREAS_T.map(function (a) {
+      return '<div class="tur-pr"><div class="tur-pr-n"><span class="avatar-sm" style="background:' + esc(s.color || '#5E5F61') + '">' + esc(s.iniciales || '') + '</span> <b>' + esc(s.nombre) + '</b></div><div class="tur-chips">' + AREAS_T.map(function (a) {
         var on = rolesDe(s).indexOf(a) >= 0;
         return '<button class="chip tur-chip' + (on ? ' on' : '') + '" ' + (g ? 'data-tr="' + esc(s.id) + ':' + a + '"' : 'disabled') + '>' + ai(a).ico + ' ' + esc(ai(a).label) + (on ? ' ✓' : '') + '</button>';
       }).join('') + '</div></div>';
@@ -244,7 +244,26 @@
     return h + '</div>';
   }
 
+  function esAdm() { if (typeof esAdminU === 'function') { try { return !!esAdminU(); } catch (e) {} } return !!usuario && usuario.tipo === 'admin'; }
+  function miHorario() {
+    var s = ((DB.staff || []).filter(function (x) { return x.id === miId(); }))[0];
+    if (!s) return '<div class="tur-root"><div class="view-head"><div class="vh-txt"><h2>📅 Mi horario</h2></div></div><div class="empty">Sin horario asignado</div></div>';
+    var ws = lunesDe(hoy()), lib = libreDe(s, ws), h = s.horario || {}, hor = h.inicio ? h.inicio + '–' + (h.fin || '') : '';
+    var prox = null;
+    for (var d = dowOf(hoy()); d < 7; d++) if (lib === d) { prox = addDias(ws, d); break; }
+    if (!prox) { var l2 = libreDe(s, addDias(ws, 7)); if (typeof l2 === 'number') prox = addDias(ws, 7 + l2); }
+    var out = '<div class="tur-root"><div class="view-head"><div class="vh-txt"><h2>📅 Mi horario</h2></div></div>';
+    if (prox) out += '<div class="card tur-m-prox">🌿 Tu próximo día libre: <b>' + DIAS[dowOf(prox)] + ' ' + esc(fmtFecha(prox, 'corta')) + '</b></div>';
+    out += '<div class="tur-m-lista">';
+    for (var i = 0; i < 7; i++) {
+      var f = addDias(ws, i), libre = lib === i;
+      out += '<div class="card tur-m-fila' + (f === hoy() ? ' tur-m-hoy' : '') + (libre ? ' tur-m-libre' : '') + '"><b>' + DIAS[i] + '</b> <span class="muted">' + esc(fmtFecha(f, 'corta')) + '</span><span class="tur-m-h">' + (libre ? 'Libre 🌿' : esc(hor || 'Turno normal')) + '</span></div>';
+    }
+    return out + '</div></div>';
+  }
+
   function renderVista() {
+    if (!gestor() && !esAdm()) return miHorario();
     var tabs = [['sem', '📅 Semana'], ['dem', '📊 Demanda y días especiales'], ['pra', '🎓 Practicantes']];
     var h = '<div class="view-head"><div class="vh-txt"><h2>📅 Turnos y días libres</h2><p>Cada persona tiene 1 día libre por semana; el sistema cuida que nunca falte gente donde más se necesita.</p></div></div>';
     h += '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (st.tab === t[0] ? ' active' : '') + '" data-tt="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -342,7 +361,7 @@
   /* ---------- Widget ---------- */
   registrarWidget('turnos', {
     orden: 40,
-    visible: function (u) { return !!u && u.rol !== 'huesped'; },
+    visible: function (u) { return !!u && u.rol !== 'huesped' && u.tipo === 'admin'; },
     render: function () {
       var ws = lunesDe(hoy()), d = dowOf(hoy()), inf = diaInfo(ws, d);
       var faltan = AREAS_T.filter(function (a) { return inf.cov[a] < inf.dem[a].n; }).map(function (a) { return (inf.dem[a].n - inf.cov[a]) + ' en ' + ai(a).label; });

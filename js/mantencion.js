@@ -212,7 +212,33 @@
     return h;
   }
 
+  function esAdm() { if (typeof esAdminU === 'function') { try { return !!esAdminU(); } catch (e) {} } return typeof usuario !== 'undefined' && !!usuario && usuario.tipo === 'admin'; }
+  function pendientes() {
+    var h = hoy();
+    return conEstado().filter(function (x) { return x.e === 'atrasada' || dif(h, x.p) <= 7; }).sort(function (a, b) { return a.p < b.p ? -1 : 1; });
+  }
+  function hecho(id) {
+    var m = buscar(id); if (!m) return;
+    var reg = { fecha: hoy(), porId: miId(), porNombre: nombrePor(miId()), comentario: '', costo: 0, proveedor: '', tipo: 'preventiva' };
+    (m.historial = m.historial || []).unshift(reg);
+    m.ultima = { fecha: reg.fecha, porId: reg.porId, porNombre: reg.porNombre, comentario: '', costo: 0, proveedor: '' };
+    guardar(); registrarActividad('🛠️', reg.porNombre + ' hizo: ' + m.nombre);
+    toast('Hecho ✓ · próxima ' + fmtFecha(proxima(m), 'corta'));
+  }
+  function filaSimple(x) {
+    var d = dif(hoy(), x.p), atr = x.e === 'atrasada';
+    return '<div class="card man-s' + (atr ? ' man-s-atr' : '') + '"><div class="man-s-main"><b>' + esc(x.m.nombre) + '</b>' + (x.m.ubicacion ? '<div class="muted">📍 ' + esc(x.m.ubicacion) + '</div>' : '') +
+      '<div class="' + (atr ? 'man-s-late' : 'muted') + '">' + (atr ? 'Atrasado ' + Math.abs(d) + ' d' : d <= 0 ? 'Toca hoy' : 'Toca ' + nombreDia(x.p) + ' ' + fmtFecha(x.p, 'corta')) + '</div></div>' +
+      '<button class="btn btn-primary man-s-btn" data-mh="' + esc(x.m.id) + '">Hecho ✓</button></div>';
+  }
+  function vistaSimple() {
+    var l = pendientes(), at = l.filter(function (x) { return x.e === 'atrasada'; }), se = l.filter(function (x) { return x.e !== 'atrasada'; });
+    return '<div class="man-root"><div class="view-head"><div class="vh-txt"><h2>🛠️ Mantención</h2></div></div>' +
+      (at.length ? '<h3 class="man-s-h">Atrasado</h3>' + at.map(filaSimple).join('') : '') +
+      '<h3 class="man-s-h">Toca esta semana</h3>' + (se.length ? se.map(filaSimple).join('') : '<div class="empty">Nada para esta semana 🌿</div>') + '</div>';
+  }
   function renderVista() {
+    if (!esAdm()) return vistaSimple();
     var tabs = [['mes', '📆 Este mes'], ['inv', '🗂️ Inventario'], ['hist', '🕘 Historial'], ['imp', '📥 Importar planilla']];
     var h = '<div class="view-head"><div class="vh-txt"><h2>🛠️ Mantención</h2><p>Todo lo que hay en el lodge, cada cuánto se revisa, quién lo hizo y cuándo.</p></div></div>';
     h += '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (st.tab === t[0] ? ' active' : '') + '" data-mt="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -221,6 +247,7 @@
   }
   function bindVista(root) {
     root.addEventListener('click', function (e) {
+      var mh = e.target.closest('[data-mh]'); if (mh) { hecho(mh.getAttribute('data-mh')); render(); return; }
       var t = e.target.closest('[data-mt]'); if (t) { st.tab = t.getAttribute('data-mt'); render(); return; }
       var a = e.target.closest('[data-ma]');
       if (a) {
@@ -374,7 +401,11 @@
     visible: function (u) { try { return !!puede('mantencion_ver'); } catch (e) { return false; } },
     render: function () {
       var r = resumen();
-      return '<div class="card man-widget"><div class="card-head">🛠️ Mantención</div><p><b>' + r.atrasadas + '</b> atrasadas · <b>' + r.semana + '</b> vencen esta semana</p><button class="btn btn-sm btn-primary" data-wman="ir">Ver plan</button></div>';
+      var ln = [];
+      if (r.atrasadas) ln.push('<p><b>' + r.atrasadas + '</b> atrasadas</p>');
+      if (r.semana) ln.push('<p><b>' + r.semana + '</b> para esta semana</p>');
+      if (!ln.length) ln.push('<p class="muted">Todo al día 🌿</p>');
+      return '<div class="card man-widget"><div class="card-head">🛠️ Mantención</div>' + ln.join('') + '<button class="btn btn-sm btn-primary" data-wman="ir">Ver</button></div>';
     },
     bind: function (root) { root.addEventListener('click', function (e) { if (e.target.closest('[data-wman]')) irA('mantencion'); }); }
   });

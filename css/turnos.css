@@ -8,20 +8,20 @@
 .tur-mat th { font-weight: 600; text-align: center; font-size: .85rem; }
 .tur-mat .tur-persona { text-align: left; min-width: 190px; white-space: nowrap; }
 
-.tur-hoy-h { color: #1A9BA0; border-bottom: 3px solid #1A9BA0; }
+.tur-hoy-h { color: #2398D1; border-bottom: 3px solid #2398D1; }
 .tur-c { text-align: center; border-radius: 8px; padding: 6px 4px; font-size: .78rem; cursor: pointer; min-width: 92px; background: #f2eee3; }
 .tur-trab { background: #fff; border: 1px solid #e3ded2; }
-.tur-trab:hover { border-color: #1A9BA0; }
+.tur-trab:hover { border-color: #2398D1; }
 .tur-ar { font-weight: 700; }
-.tur-hor { color: #5B6670; font-size: .72rem; }
+.tur-hor { color: #5E5F61; font-size: .72rem; }
 .tur-a-cocina { background: #fff6e6; } .tur-a-limpieza { background: #e9f6f7; } .tur-a-mantencion { background: #efe7de; }
 .tur-a-lavanderia { background: #eef0fb; } .tur-a-recepcion { background: #e8f3ec; }
-.tur-libre { background: repeating-linear-gradient(45deg, #e9e4d6, #e9e4d6 6px, #f1ede1 6px, #f1ede1 12px); color: #8B5E3C; font-weight: 800; letter-spacing: .08em; }
-.tur-hoy { outline: 2px solid #1A9BA0; }
-.tur-yo th, .tur-yo .tur-persona b { color: #1F3D2B; }
+.tur-libre { background: repeating-linear-gradient(45deg, #e9e4d6, #e9e4d6 6px, #f1ede1 6px, #f1ede1 12px); color: #6C6C6C; font-weight: 800; letter-spacing: .08em; }
+.tur-hoy { outline: 2px solid #2398D1; }
+.tur-yo th, .tur-yo .tur-persona b { color: #1B6E9C; }
 .tur-warn { color: #c0392b; font-size: .85rem; }
 .tur-okk { color: #1F7A4D; }
-.tur-sep th { text-align: left !important; padding-top: 14px; color: #5B6670; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+.tur-sep th { text-align: left !important; padding-top: 14px; color: #5E5F61; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
 .tur-cov { text-align: center; border-radius: 8px; padding: 6px 8px; font-weight: 700; font-size: .85rem; cursor: help; }
 .tur-ok { background: #d4ecdc; color: #1F5E3A; }
 .tur-justo { background: #fbebc4; color: #8a5a00; }
@@ -39,7 +39,16 @@
 .tur-pr-n { min-width: 180px; display: flex; align-items: center; gap: 8px; }
 .tur-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tur-chip { cursor: pointer; border: 2px solid #e3ded2; background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; }
-.tur-chip.on { border-color: #1A9BA0; background: rgba(26,155,160,.12); font-weight: 700; }
+.tur-chip.on { border-color: #2398D1; background: rgba(26,155,160,.12); font-weight: 700; }
 .tur-chip:disabled { cursor: default; opacity: .8; }
 .tur-widget p { margin: 6px 0; }
 @media (max-width: 760px) { .tur-mat .tur-persona { min-width: 150px; } }
+
+/* Mi horario */
+.tur-m-prox { padding: 14px; margin-bottom: 10px; border-left: 5px solid var(--ok); }
+.tur-m-lista { display: flex; flex-direction: column; gap: 6px; }
+.tur-m-fila { display: flex; align-items: center; gap: 8px; padding: 12px; min-height: 44px; }
+.tur-m-h { margin-left: auto; font-weight: 600; }
+.tur-m-hoy { border-left: 5px solid var(--turq); }
+.tur-m-libre { background: var(--crema); }
+.tur-m-libre .tur-m-h { color: var(--ok); }

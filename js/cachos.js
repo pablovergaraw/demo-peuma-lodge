@@ -46,7 +46,7 @@
   }
   function avatar(sid) {
     var s = sp(sid); if (!s) return '';
-    return '<span class="avatar-sm" title="' + esc(s.nombre) + '" style="background:' + esc(s.color || '#5B6670') + '">' + esc(s.iniciales || s.nombre.slice(0, 2)) + '</span>';
+    return '<span class="avatar-sm" title="' + esc(s.nombre) + '" style="background:' + esc(s.color || '#5E5F61') + '">' + esc(s.iniciales || s.nombre.slice(0, 2)) + '</span>';
   }
   function fmtCuando(iso) {
     if (!iso) return '';
@@ -289,7 +289,61 @@
     return h;
   }
 
+  /* ---------- Vista simple (no gestores) ---------- */
+  function misAreas() {
+    var u = (typeof usuario !== 'undefined') ? usuario : null; if (!u) return [];
+    if (typeof rolesDe === 'function') { try { return rolesDe(u) || []; } catch (e) {} }
+    return [u.area].concat(u.roles || []).filter(Boolean);
+  }
+  function deMiArea(c) { var a = misAreas(); return a.indexOf(c.area) >= 0; }
+  function misCachosSimple() {
+    var m = miId();
+    return lista().filter(function (c) {
+      if (c.estado === 'hecho') return false;
+      var as = c.asignadoA || [];
+      return as.indexOf(m) >= 0 || (!as.length && deMiArea(c));
+    }).sort(ordenPrio);
+  }
+  function filaSimple(c) {
+    norm(c);
+    var venc = c.vence && c.vence < hoy();
+    var btn = c.estado === 'en_revision' ? '<span class="badge b-info">🔍 En revisión</span>'
+      : c.estado === 'en_proceso' ? '<button class="btn btn-primary cac-big" data-act="listo" data-id="' + esc(c.id) + '">Listo ✓</button>'
+        : '<button class="btn btn-primary cac-big" data-act="empezar" data-id="' + esc(c.id) + '">Empezar</button>';
+    return '<div class="cac-s card cac-p-' + esc(c.prioridad) + '"><div class="cac-s-main" data-open="' + esc(c.id) + '">' +
+      '<div class="cac-s-top"><span class="badge ' + (PRIO_CLASE[c.prioridad] || 'b-muted') + '">' + esc(PRIOS[c.prioridad] || c.prioridad) + '</span>' + (c.recurrencia ? '<span>🔁</span>' : '') + (venc ? '<span class="cac-vencida">⏰ atrasado</span>' : (c.vence ? '<span class="muted">⏰ ' + esc(fmtFecha(c.vence, 'corta')) + '</span>' : '')) + '</div>' +
+      '<div class="cac-titulo">' + esc(c.titulo) + '</div>' + (c.ubicacion ? '<div class="muted">📍 ' + esc(c.ubicacion) + '</div>' : '') + '</div>' + btn + '</div>';
+  }
+  function vistaSimple() {
+    var l = misCachosSimple();
+    return '<div class="cac-root"><div class="view-head"><div class="vh-txt"><h2>🪓 Mis cachos</h2></div></div>' +
+      '<button class="btn cac-big cac-rep" data-act="reportar">＋ Reportar algo</button>' +
+      (l.length ? '<div class="cac-s-lista">' + l.map(filaSimple).join('') + '</div>' : '<div class="empty">🎉 No tienes cachos pendientes</div>') + '</div>';
+  }
+  function modalReportar() {
+    var ar = misAreas()[0]; if (!ar || ar === 'admin') ar = 'mantencion';
+    var ub = ((typeof DB !== 'undefined' && DB.unidades) || []).map(function (x) { return x.nombre; }).concat(LUGARES_COMUNES);
+    var foto = false;
+    modal({
+      titulo: '＋ Reportar algo',
+      html: '<div class="form-grid"><label>¿Qué pasa?<input id="crT" placeholder="Ej: Se corta el agua caliente"></label>' +
+        '<label>¿Dónde?<select id="crU"><option value="">Elegir…</option>' + ub.map(function (u) { return '<option>' + esc(u) + '</option>'; }).join('') + '</select></label>' +
+        '<label>Prioridad<select id="crP"><option value="baja">Baja</option><option value="media" selected>Media</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></label>' +
+        '<button type="button" class="btn btn-ghost" id="crF">📷 Adjuntar foto</button></div>',
+      acciones: [{ label: 'Cancelar', clase: 'btn-ghost' }, {
+        label: 'Enviar', clase: 'btn-primary', onClick: function (r) {
+          var t = r.querySelector('#crT').value.trim(); if (!t) { toast('Ponle un título'); return false; }
+          var c = crearCacho({ titulo: t, area: ar, tipo: 'reporte', prioridad: r.querySelector('#crP').value, ubicacion: r.querySelector('#crU').value, fotos: foto ? ['demo'] : [] });
+          registrarActividad('🪓', c.reportadoPor.nombre + ' reportó: ' + c.titulo);
+          toast('Enviado ✓'); render();
+        }
+      }]
+    });
+    setTimeout(function () { var b = document.getElementById('crF'); if (b) b.onclick = function () { foto = !foto; b.textContent = foto ? '🖼️ Foto adjunta (demo)' : '📷 Adjuntar foto'; }; }, 0);
+  }
+
   function renderVista() {
+    if (!esGestor()) return vistaSimple();
     var tabs = tabsDisponibles();
     if (!st.tab || !tabs.some(function (t) { return t[0] === st.tab; })) st.tab = tabs[0][0];
     var h = '<div class="view-head"><div class="vh-txt"><h2>🪓 Cachos</h2><p>Reportes y tareas de todo el lodge: cualquiera avisa, los admins reparten, el equipo resuelve.</p></div>' +
@@ -309,6 +363,7 @@
       if (a) {
         var act = a.getAttribute('data-act'), id = a.getAttribute('data-id');
         if (act === 'nuevo') { abrirWizard(); return; }
+        if (act === 'reportar') { modalReportar(); return; }
         if (act === 'empezar') { if (cambiar(id, 'en_proceso')) { toast('▶ ¡A darle!'); } render(); return; }
         if (act === 'listo') { if (cambiar(id, 'en_revision')) toast('🔍 Enviado a revisión'); render(); return; }
       }
@@ -535,10 +590,10 @@
         return '<div class="card cac-widget"><div class="card-head">🪓 Cachos</div><p><b>' + sin + '</b> pendientes sin asignar · <b>' + urg + '</b> urgentes' + (rev ? ' · <b>' + rev + '</b> por revisar' : '') + '</p>' +
           '<button class="btn btn-sm btn-primary" data-wcac="ir">Ver tablero</button> <button class="btn btn-sm" data-wcac="nuevo">＋ Reportar</button></div>';
       }
-      var m = misCachos().sort(ordenPrio).slice(0, 4);
-      return '<div class="card cac-widget"><div class="card-head">🪓 Tus cachos de hoy</div>' +
-        (m.length ? m.map(function (c) { return '<div class="cac-wrow"><span class="cac-wt" data-wcac="open" data-id="' + esc(c.id) + '">' + (c.recurrencia ? '🔁 ' : '') + esc(c.titulo) + '</span>' + (c.estado === 'asignado' ? '<button class="btn btn-sm btn-primary" data-wcac="empezar" data-id="' + esc(c.id) + '">▶ Empezar</button>' : c.estado === 'en_proceso' ? '<button class="btn btn-sm btn-primary" data-wcac="listo" data-id="' + esc(c.id) + '">✔ Listo</button>' : '<span class="badge b-info">revisión</span>') + '</div>'; }).join('') : '<div class="muted">Sin cachos asignados 🎉</div>') +
-        '<div class="row cac-wfoot"><button class="btn btn-sm" data-wcac="ir">Ver todos</button> <button class="btn btn-sm" data-wcac="nuevo">＋ Reportar</button></div></div>';
+      var m = misCachosSimple().slice(0, 4);
+      return '<div class="card cac-widget"><div class="card-head">🪓 Tus cachos</div>' +
+        (m.length ? m.map(function (c) { return '<div class="cac-wrow"><span class="cac-wt" data-wcac="open" data-id="' + esc(c.id) + '">' + (c.recurrencia ? '🔁 ' : '') + esc(c.titulo) + '</span>' + (c.estado === 'asignado' || c.estado === 'pendiente' ? '<button class="btn btn-sm btn-primary" data-wcac="empezar" data-id="' + esc(c.id) + '">Empezar</button>' : c.estado === 'en_proceso' ? '<button class="btn btn-sm btn-primary" data-wcac="listo" data-id="' + esc(c.id) + '">Listo ✓</button>' : '<span class="badge b-info">revisión</span>') + '</div>'; }).join('') : '<div class="muted">Sin cachos asignados 🎉</div>') +
+        '<div class="row cac-wfoot"><button class="btn btn-sm" data-wcac="ir">Ver todos</button> <button class="btn btn-sm" data-wcac="rep">＋ Reportar</button></div></div>';
     },
     bind: function (root) {
       root.addEventListener('click', function (e) {
@@ -546,6 +601,7 @@
         var a = b.getAttribute('data-wcac'), id = b.getAttribute('data-id');
         if (a === 'ir') irA('cachos');
         else if (a === 'nuevo') abrirWizard();
+        else if (a === 'rep') modalReportar();
         else if (a === 'open') abrirDetalle(id);
         else if (a === 'empezar') { cambiar(id, 'en_proceso'); toast('▶ ¡A darle!'); render(); }
         else if (a === 'listo') { cambiar(id, 'en_revision'); toast('🔍 Enviado a revisión'); render(); }

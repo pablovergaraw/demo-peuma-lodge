@@ -1,9 +1,9 @@
 .man-kpis { margin-bottom: 12px; }
 .man-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
-.man-col { padding: 10px 12px; border-top: 4px solid #5B6670; }
+.man-col { padding: 10px 12px; border-top: 4px solid #5E5F61; }
 .man-col-atrasada { border-top-color: #c0392b; }
 .man-col-mes { border-top-color: #e08e1b; }
-.man-col-proximo { border-top-color: #1A9BA0; }
+.man-col-proximo { border-top-color: #2398D1; }
 .man-mini { display: flex; justify-content: space-between; gap: 10px; padding: 8px 6px; border-bottom: 1px solid #eee9dc; cursor: pointer; border-radius: 8px; }
 .man-mini:hover { background: rgba(26,155,160,.08); }
 .man-mini-r { text-align: right; white-space: nowrap; font-size: .85rem; }
@@ -24,10 +24,30 @@
 .man-acc { margin: 10px 0; }
 .man-tl { list-style: none; padding: 0; margin: 0 0 0 5px; border-left: 2px solid #d8d1bf; }
 .man-tl li { padding: 3px 0 10px 14px; position: relative; font-size: .92rem; }
-.man-tl-dot { position: absolute; left: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #1F3D2B; }
+.man-tl-dot { position: absolute; left: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #1B6E9C; }
 .man-tl-dot.arr { background: #e08e1b; }
 .man-widget p { margin: 6px 0 10px; }
 @media (max-width: 860px) {
   .man-cols { grid-template-columns: 1fr; }
   .man-f-datos { grid-template-columns: 1fr; }
 }
+
+/* Vista simple */
+.man-s { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-left: 5px solid var(--turq); }
+.man-s-atr { border-left-color: var(--danger); }
+.man-s-main { flex: 1; min-width: 0; }
+.man-s-late { color: var(--danger); font-weight: 700; }
+.man-s-btn { min-height: 44px; min-width: 96px; }
+.man-s-h { margin: 14px 0 8px; font-size: 1rem; color: var(--bosque); }
+
+/* Servicios: encendidos y preparaciones */
+.srv-enc-h { margin: 14px 0 8px; font-size: 1rem; color: var(--bosque); }
+.srv-enc { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border-left: 5px solid var(--warn); }
+.srv-enc.srv-ok { border-left-color: var(--ok); opacity: .7; }
+.srv-enc-main { flex: 1; min-width: 0; }
+.srv-enc-btn { min-height: 44px; min-width: 96px; }
+.srv-wrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.srv-wrow .srv-wt { flex: 1; min-width: 0; }
+.srv-wrow .btn { min-height: 40px; }
+.srv-hoy-l { padding: 5px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 480px) { .srv-enc, .man-s { flex-wrap: wrap; } .srv-enc-btn, .man-s-btn { width: 100%; } }

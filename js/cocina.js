@@ -143,11 +143,11 @@
       var comunes = mine.filter(function (r) { return otras.some(function (o) { return o.id === r.id; }); });
       var gap = Math.abs(diasEntre(f, m.fecha));
       if (comunes.length) {
-        var nombres = comunes.map(nombreRes);
-        var corto = nombres.slice(0, 3).join(', ') + (nombres.length > 3 ? ' y ' + (nombres.length - 3) + ' más' : '');
-        res.push({ tipo: 'huesped', f2: m.fecha, s2: m.servicio, txt: corto + ' ' + cuando(m.fecha, f) });
+        var nombres = comunes.map(function (r) { return r.nombreGrupo || nombreRes(r); });
+        var corto = nombres.slice(0, 2).join(', ') + (nombres.length > 2 ? ' y ' + (nombres.length - 2) + ' más' : '');
+        res.push({ tipo: 'huesped', f2: m.fecha, s2: m.servicio, txt: 'Se repite: ' + (m.fecha < f ? 'lo comió ' : 'lo comerá ') + corto + ' el ' + nombreDia(m.fecha).toLowerCase() });
       } else if (dias > 0 && gap < dias) {
-        res.push({ tipo: 'intervalo', f2: m.fecha, s2: m.servicio, txt: 'Se repite a solo ' + gap + ' día' + (gap === 1 ? '' : 's') + ' (' + nombreDia(m.fecha) + ' ' + fmtFecha(m.fecha, 'corta') + '); mínimo ' + dias });
+        res.push({ tipo: 'intervalo', f2: m.fecha, s2: m.servicio, txt: 'Se repite: ' + (m.fecha < f ? 'salió' : 'sale') + ' el ' + nombreDia(m.fecha).toLowerCase() + ' (mínimo ' + dias + ' días)' });
       }
     });
     return res;
@@ -210,179 +210,133 @@
   /* ---------- Estado de la vista ---------- */
   var st = { tab: 'hoy', sem: 0, filtroR: 'todos' };
 
+  function nombreCorto(r) {
+    var g = (typeof huespedPorId === 'function' && r.huespedId) ? huespedPorId(r.huespedId) : null;
+    return r.nombreGrupo || (g && g.nombre) || 'Huésped';
+  }
+  function diaCorto(f) { return nombreDia(f).slice(0, 3).toLowerCase() + ' ' + fmtFecha(f, 'corta'); }
+
   /* ---------- TAB HOY ---------- */
-  function resumenHoy() {
-    var f = hoy();
-    var c = (typeof comensales === 'function' ? comensales(f) : null) || { desayuno: 0, almuerzo: 0, cena: 0, dietas: {} };
-    var activas = reservasDia(f);
-    var dietaRows = [];
-    activas.forEach(function (r) {
+  function dietasServicio(f, s) {
+    var out = [];
+    comen(f, s).forEach(function (r) {
       Object.keys(r.dietas || {}).forEach(function (k) {
-        if (r.dietas[k] > 0) dietaRows.push({ nombre: nombreRes(r), dieta: k, n: r.dietas[k] });
+        if (r.dietas[k] > 0) out.push({ nombre: nombreCorto(r), dieta: k, n: r.dietas[k] });
       });
     });
-    var llegan = L(D().reservas).filter(function (r) { return r.checkin === f && r.estado !== 'cancelada' && r.plan && r.plan !== 'desayuno'; });
+    return out;
+  }
+  function cambiosHoy(f) {
     var cambios = [];
     L(D().reservas).forEach(function (r) {
       if (r.estado === 'cancelada') return;
       L(r.omitidas).forEach(function (o) {
-        if (o.fecha === f) cambios.push({ ia: !!(o.origen === 'ia' || o.ia || o.por === 'ia'), txt: nombreRes(r) + ' no ' + (o.servicio === 'cena' ? 'cena' : o.servicio === 'almuerzo' ? 'almuerza' : 'desayuna') + ' hoy' });
+        if (o.fecha === f) cambios.push(nombreCorto(r) + ' no ' + (o.servicio === 'cena' ? 'cena' : o.servicio === 'almuerzo' ? 'almuerza' : 'desayuna') + ' hoy');
       });
       L(r.extras).forEach(function (o) {
-        if (o.fecha === f) cambios.push({ ia: !!(o.origen === 'ia' || o.ia || o.por === 'ia'), txt: nombreRes(r) + ': +' + (o.pax || 1) + ' ' + (o.servicio || 'comida') + ' extra hoy' });
+        if (o.fecha === f) cambios.push(nombreCorto(r) + ': +' + (o.pax || 1) + ' ' + (o.servicio || 'comida') + ' extra');
       });
     });
-    var lunch = L(D().inscripciones).filter(function (i) {
+    return cambios;
+  }
+  function lunchHoy(f) {
+    return L(D().inscripciones).filter(function (i) {
       return /lunch/i.test(i.amenidadId || '') && i.estado !== 'cancelada' && (i.fecha === f || i.fecha === addDias(f, 1));
     });
-    return { c: c, pax: typeof paxEnCasa === 'function' ? paxEnCasa(f) : 0, dietaRows: dietaRows, llegan: llegan, cambios: cambios, lunch: lunch };
   }
 
-  function textoResumenWA(r) {
-    var f = hoy();
-    var al = slot(f, 'almuerzo'), ce = slot(f, 'cena');
-    var pa = al && platoPorId(al.platoId), pc = ce && platoPorId(ce.platoId);
-    var l = [];
-    l.push('*Resumen de cocina · ' + fmtFecha(f, 'larga') + '*');
-    l.push('Huéspedes en casa: ' + r.pax);
-    l.push('Desayunos: ' + r.c.desayuno + ' · Almuerzos: ' + r.c.almuerzo + ' · Cenas: ' + r.c.cena);
-    if (pa || pc) l.push('Menú: ' + (pa ? 'Almuerzo ' + pa.nombre : '') + (pa && pc ? ' · ' : '') + (pc ? 'Cena ' + pc.nombre : ''));
-    if (r.dietaRows.length) l.push('Dietas: ' + r.dietaRows.map(function (d) { return d.nombre + ' ' + d.n + ' ' + (DIETA_LBL[d.dieta] || d.dieta); }).join('; '));
-    if (r.llegan.length) l.push('Llegan hoy y cenan: ' + r.llegan.map(function (x) { return nombreRes(x) + ' (' + x.pax + ')'; }).join('; '));
-    if (r.cambios.length) l.push('Cambios: ' + r.cambios.map(function (x) { return x.txt; }).join('; '));
-    if (r.lunch.length) l.push('Lunch boxes: ' + r.lunch.reduce(function (a, i) { return a + (i.pax || 1); }, 0));
+  function textoResumenWA() {
+    var f = hoy(), c = (typeof comensales === 'function' ? comensales(f) : null) || { desayuno: 0, almuerzo: 0, cena: 0 };
+    var l = ['*Cocina · ' + fmtFecha(f, 'larga') + '*', 'Desayunos: ' + c.desayuno + ' · Almuerzos: ' + c.almuerzo + ' · Cenas: ' + c.cena];
+    SERVS.forEach(function (s) {
+      var m = slot(f, s), p = m && platoPorId(m.platoId);
+      if (p) l.push((s === 'almuerzo' ? 'Almuerzo: ' : 'Cena: ') + p.nombre);
+      var d = dietasServicio(f, s);
+      if (d.length) l.push('Dietas ' + s + ': ' + d.map(function (x) { return x.nombre + ' ' + x.n + ' ' + (DIETA_LBL[x.dieta] || x.dieta); }).join('; '));
+    });
     return l.join('\n');
   }
 
-  function barras7() {
-    var dias = [], max = 1;
-    for (var i = 0; i < 7; i++) {
-      var f = addDias(hoy(), i);
-      var c = (typeof comensales === 'function' ? comensales(f) : null) || { desayuno: 0, almuerzo: 0, cena: 0 };
-      dias.push({ f: f, c: c });
-      max = Math.max(max, c.desayuno, c.almuerzo, c.cena);
+  function bloqueServicio(f, s, n) {
+    var m = slot(f, s), p = m && platoPorId(m.platoId), po = m && platoPorId(m.postreId), alt = m && platoPorId(m.altId);
+    var ds = dietasServicio(f, s), cf = m ? conflictos(f, s, m.platoId) : [];
+    var h = '<div class="card coc-srv"><div class="coc-srv-top"><b>' + (s === 'almuerzo' ? '🍲 Almuerzo' : '🍷 Cena') + '</b><span class="coc-srv-n">' + n + '<small> comen</small></span></div>' +
+      '<div class="coc-srv-plato' + (cf.length ? ' coc-mal' : '') + '">' + (p ? esc(p.nombre) : '<span class="muted">Sin plato definido</span>') + '</div>';
+    if (po) h += '<div class="muted">Postre: ' + esc(po.nombre) + '</div>';
+    if (cf.length) h += '<div class="coc-warn">' + esc(cf[0].txt) + '</div>';
+    if (ds.length) {
+      h += '<div class="coc-dietas"><div class="coc-dietas-t">Dieta especial</div>' + ds.map(function (d) {
+        var ok = p && L(p.apto).indexOf(d.dieta) >= 0, okAlt = alt && L(alt.apto).indexOf(d.dieta) >= 0;
+        return '<div class="coc-dieta"><span>' + (DIETA_ICO[d.dieta] || '🍽️') + ' <b>' + esc(d.nombre) + '</b> · ' + d.n + ' ' + esc(DIETA_LBL[d.dieta] || d.dieta) + '</span>' +
+          (ok ? '<span class="coc-si">el plato sirve</span>' : okAlt ? '<span class="coc-si">' + esc(alt.nombre) + '</span>' : '<span class="coc-no">falta alternativa</span>') + '</div>';
+      }).join('') + '</div>';
     }
-    var h = '<div class="coc-chart">';
-    dias.forEach(function (d, i) {
-      h += '<div class="coc-chart-col' + (i === 0 ? ' coc-hoy' : '') + '"><div class="coc-bars">';
-      [['desayuno', d.c.desayuno], ['almuerzo', d.c.almuerzo], ['cena', d.c.cena]].forEach(function (b) {
-        h += '<div class="coc-bar-wrap" title="' + b[0] + ': ' + b[1] + '"><span class="coc-bar-n">' + b[1] + '</span><div class="coc-bar coc-bar-' + b[0] + '" style="height:' + Math.round((b[1] / max) * 100) + '%"></div></div>';
-      });
-      h += '</div><div class="coc-chart-lbl">' + (i === 0 ? 'Hoy' : esc(nombreDia(d.f).slice(0, 3))) + '<small>' + esc(fmtFecha(d.f, 'corta')) + '</small></div></div>';
-    });
-    h += '</div><div class="coc-leyenda"><span><i class="coc-bar-desayuno"></i> Desayuno</span><span><i class="coc-bar-almuerzo"></i> Almuerzo</span><span><i class="coc-bar-cena"></i> Cena</span></div>';
-    return h;
+    return h + '</div>';
   }
 
   function tabHoy() {
-    var r = resumenHoy(), f = hoy();
-    var dietTot = Object.keys(r.c.dietas || {}).reduce(function (a, k) { return a + (r.c.dietas[k] || 0); }, 0);
-    var h = '<div class="coc-kpis">' +
-      '<div class="kpi coc-kpi-big"><div class="kpi-num">' + r.pax + '</div><div class="kpi-label">Huéspedes en casa</div><div class="kpi-sub">' + reservasDia(f).length + ' reservas activas</div></div>' +
-      '<div class="kpi"><div class="kpi-num">🥐 ' + r.c.desayuno + '</div><div class="kpi-label">Desayunos</div></div>' +
-      '<div class="kpi"><div class="kpi-num">🍲 ' + r.c.almuerzo + '</div><div class="kpi-label">Almuerzos</div></div>' +
-      '<div class="kpi"><div class="kpi-num">🍷 ' + r.c.cena + '</div><div class="kpi-label">Cenas</div></div>' +
-      '<div class="kpi"><div class="kpi-num">🥗 ' + dietTot + '</div><div class="kpi-label">Dietas especiales</div></div></div>';
-
-    // menú de hoy
-    h += '<div class="grid-2 coc-gap">';
-    h += '<div class="card"><div class="card-head"><h3>Menú de hoy</h3></div>';
-    SERVS.forEach(function (s) {
-      var m = slot(f, s), p = m && platoPorId(m.platoId), po = m && platoPorId(m.postreId);
-      var cf = m ? conflictos(f, s, m.platoId) : [];
-      h += '<div class="coc-hoy-menu"><b>' + (s === 'almuerzo' ? '🍲 Almuerzo' : '🍷 Cena') + '</b> · ' + r.c[s] + ' comensales<div>' +
-        (p ? esc(p.nombre) + ' ' + aptoChips(p) : '<span class="muted">Sin plato definido</span>') +
-        (po ? '<div class="muted">🍮 ' + esc(po.nombre) + '</div>' : '') +
-        (cf.length ? '<div class="badge b-danger" title="' + esc(cf.map(function (c) { return c.txt; }).join('\n')) + '">⚠️ Repite plato</div>' : '') + '</div></div>';
-    });
-    h += '<div class="row"><button class="btn btn-sm" data-act="tab" data-v="menu">Ver menú y rotación →</button></div></div>';
-
-    // dietas
-    h += '<div class="card"><div class="card-head"><h3>Dietas especiales hoy</h3></div>';
-    if (r.dietaRows.length) {
-      h += '<ul class="coc-list">' + r.dietaRows.map(function (d) {
-        return '<li>' + (DIETA_ICO[d.dieta] || '🍽️') + ' <b>' + esc(d.nombre) + '</b><span class="muted"> · ' + d.n + ' ' + esc(DIETA_LBL[d.dieta] || d.dieta) + '</span></li>';
-      }).join('') + '</ul>';
-    } else h += '<div class="empty">Sin dietas especiales hoy.</div>';
-    h += '</div></div>';
-
-    h += '<div class="grid-3 coc-gap">';
-    h += '<div class="card"><div class="card-head"><h3>Llegadas que cenan hoy</h3></div>';
-    if (r.llegan.length) {
-      h += '<ul class="coc-list">' + r.llegan.map(function (x) {
-        return '<li>🧳 <b>' + esc(nombreRes(x)) + '</b><span class="muted"> · ' + x.pax + ' pax · ' + (x.plan === 'pension_completa' ? 'pensión completa' : 'media pensión') + '</span></li>';
-      }).join('') + '</ul>';
-    } else h += '<div class="empty">Nadie llega hoy con cena.</div>';
-    h += '</div>';
-
-    h += '<div class="card"><div class="card-head"><h3>Cambios del día</h3></div>';
-    if (r.cambios.length) {
-      h += '<ul class="coc-list">' + r.cambios.map(function (x) { return '<li>' + (x.ia ? '🤖' : '🛎️') + ' ' + esc(x.txt) + (x.ia ? ' <span class="badge b-info">IA</span>' : '') + '</li>'; }).join('') + '</ul>';
-    } else h += '<div class="empty">Sin cambios. Cuando la IA o recepción omitan/agreguen comidas, aparecen aquí.</div>';
-    h += '</div>';
-
-    h += '<div class="card"><div class="card-head"><h3>🥡 Lunch boxes</h3></div>';
-    if (r.lunch.length) {
-      h += '<ul class="coc-list">' + r.lunch.map(function (i) {
+    var f = hoy(), c = (typeof comensales === 'function' ? comensales(f) : null) || { desayuno: 0, almuerzo: 0, cena: 0 };
+    var h = '<div class="coc-des">🥐 <b>' + c.desayuno + '</b> desayunos hoy</div>';
+    SERVS.forEach(function (s) { h += bloqueServicio(f, s, c[s] || 0); });
+    var cam = cambiosHoy(f), lunch = lunchHoy(f);
+    if (cam.length) h += '<div class="card"><div class="card-head"><h3>Cambios de hoy</h3></div><ul class="coc-list">' + cam.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    if (lunch.length) {
+      h += '<div class="card"><div class="card-head"><h3>🥡 Lunch boxes</h3></div><ul class="coc-list">' + lunch.map(function (i) {
         var res = typeof reservaPorId === 'function' ? reservaPorId(i.reservaId) : null;
-        return '<li><b>' + (i.fecha === f ? 'Hoy' : 'Mañana') + '</b> · ' + (i.pax || 1) + ' box · ' + esc(res ? nombreRes(res) : 'Huésped') + (i.hora ? '<span class="muted"> · sale ' + esc(i.hora) + '</span>' : '') + '</li>';
-      }).join('') + '</ul>';
-    } else h += '<div class="empty">Sin lunch boxes pedidos.</div>';
-    h += '</div></div>';
-
-    h += '<div class="card coc-gap"><div class="card-head"><h3>Pronóstico de comensales · próximos 7 días</h3></div>' + barras7() + '</div>';
-
-    h += '<div class="card coc-gap coc-wa"><div><b>Avisar al equipo de cocina</b><div class="muted">Resumen del día listo para pegar en el grupo de WhatsApp de cocina.</div></div>' +
-      btnWA(telCocina(), textoResumenWA(r), 'Enviar resumen al equipo de cocina por WhatsApp') + '</div>';
+        return '<li><b>' + (i.fecha === f ? 'Hoy' : 'Mañana') + '</b> · ' + (i.pax || 1) + ' · ' + esc(res ? nombreCorto(res) : 'Huésped') + (i.hora ? '<span class="muted"> · ' + esc(i.hora) + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+    }
+    h += '<div class="coc-wa">' + btnWA(telCocina(), textoResumenWA(), 'Enviar resumen al equipo') + '</div>';
     return h;
   }
 
   /* ---------- TAB MENÚ ---------- */
-  function celdaHTML(f, s) {
-    var m = slot(f, s), p = m && platoPorId(m.platoId), po = m && platoPorId(m.postreId), alt = m && platoPorId(m.altId);
-    var n = (typeof comensales === 'function' ? (comensales(f) || {})[s] : 0) || 0;
-    if (!p) return '<td class="coc-cell coc-vacio" data-act="celda" data-f="' + f + '" data-s="' + s + '"><div class="muted">＋ Elegir plato</div><div class="coc-cn">' + n + ' comensales</div></td>';
+  function filaServicio(f, s) {
+    var m = slot(f, s), p = m && platoPorId(m.platoId);
+    var etq = s === 'almuerzo' ? '🍲 Almuerzo' : '🍷 Cena';
+    if (!p) return '<div class="coc-fila"><div class="coc-fila-s">' + etq + '</div><div class="coc-fila-p muted">Sin plato</div><button class="btn btn-sm" data-act="celda" data-f="' + f + '" data-s="' + s + '">Elegir plato</button></div>';
     var cf = conflictos(f, s, m.platoId), need = dietasNecesarias(f, s);
+    var alt = platoPorId(m.altId);
     var falt = dietasFaltantes(p, need).filter(function (k) { return !alt || L(alt.apto).indexOf(k) < 0; });
-    var tip = cf.map(function (c) { return c.txt; });
-    falt.forEach(function (k) { tip.push('Hay ' + need[k] + ' ' + DIETA_LBL[k] + (need[k] > 1 ? 's' : '') + ': falta alternativa'); });
-    var h = '<td class="coc-cell' + (cf.length ? ' coc-conf' : '') + (f < hoy() ? ' coc-pasado' : '') + '" data-act="celda" data-f="' + f + '" data-s="' + s + '"' + (tip.length ? ' title="' + esc(tip.join('\n')) + '"' : '') + '>' +
-      '<div class="coc-plato">' + esc(p.nombre) + '</div>' + (po ? '<div class="coc-postre">🍮 ' + esc(po.nombre) + '</div>' : '');
-    if (alt) h += '<div class="coc-alt">↪ ' + esc(alt.nombre) + '</div>';
-    if (cf.length) h += '<div class="coc-warn">⛔ ' + esc(cf[0].txt) + '</div>';
-    falt.forEach(function (k) { h += '<div class="coc-warn coc-warn-d">⚠️ ' + need[k] + ' ' + esc(DIETA_LBL[k]) + (need[k] > 1 ? 's' : '') + ': elige alternativa</div>'; });
-    h += '<div class="coc-cn">' + n + ' comensales</div></td>';
-    return h;
+    var h = '<div class="coc-fila' + (cf.length ? ' coc-fila-mal' : '') + '"><div class="coc-fila-s">' + etq + '</div>' +
+      '<div class="coc-fila-p' + (cf.length ? ' coc-mal' : '') + '">' + esc(p.nombre) + (cf.length ? '' : ' <span class="coc-check">✓</span>') + '</div>';
+    if (cf.length) h += '<div class="coc-warn">' + esc(cf[0].txt) + '</div>';
+    if (falt.length) h += '<div class="coc-warn coc-warn-d">Falta opción ' + falt.map(function (k) { return esc(DIETA_LBL[k]); }).join(', ') + '</div>';
+    if (cf.length) h += '<button class="btn btn-sm btn-primary" data-act="celda" data-f="' + f + '" data-s="' + s + '">Cambiar plato</button>';
+    else h += '<button class="btn btn-sm btn-ghost" data-act="celda" data-f="' + f + '" data-s="' + s + '">Cambiar</button>';
+    return h + '</div>';
   }
 
   function tabMenu() {
-    var ini = addDias(hoy(), st.sem * 7), dias = extraDias(), est = estadiaMasLarga();
-    var h = '<div class="card coc-regla"><div class="card-head"><h3>🔁 Regla de rotación</h3></div>' +
-      '<p><b>Ningún huésped come el mismo plato dos veces durante su estadía.</b> Cada celda se revisa contra las reservas presentes ese día y los demás días donde aparece el plato.</p>' +
-      '<div class="coc-regla-row"><div class="chip">🛏️ Estadía más larga en casa: <b>' + est.n + ' noches</b>' + (est.r ? ' (' + esc(nombreRes(est.r)) + ')' : '') + ' → un plato no puede repetirse antes de ' + est.n + ' días para esa reserva</div>' +
-      '<label class="coc-extra">Mínimo extra global (días): <input type="number" min="0" max="30" id="coc-dias" value="' + dias + '"></label>' +
-      '<button class="btn btn-primary" data-act="sugerir">✨ Sugerir menú automático</button></div></div>';
+    var ini = addDias(hoy(), st.sem * 7), dias = extraDias(), hoyF = hoy();
+    var opts = [0, 3, 5, 7, 10, 14, 21];
+    if (opts.indexOf(dias) < 0) { opts.push(dias); opts.sort(function (a, b) { return a - b; }); }
+    var h = '<div class="card coc-regla"><div class="coc-regla-t">Un plato no se repite en <select id="coc-dias" class="coc-sel">' +
+      opts.map(function (n) { return '<option value="' + n + '"' + (n === dias ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+      '</select> días ni dentro de la estadía de un mismo huésped.</div></div>';
 
-    h += '<div class="coc-menu-layout"><div class="card"><div class="card-head"><h3>Semana ' + esc(fmtFecha(ini, 'corta')) + ' – ' + esc(fmtFecha(addDias(ini, 6), 'corta')) + '</h3>' +
-      '<div class="row"><button class="btn btn-sm btn-ghost" data-act="sem" data-d="-1">←</button><button class="btn btn-sm btn-ghost" data-act="sem" data-d="0">Hoy</button><button class="btn btn-sm btn-ghost" data-act="sem" data-d="1">→</button></div></div>' +
-      '<div class="coc-tabla-wrap"><table class="coc-tabla"><thead><tr><th>Día</th><th>🍲 Almuerzo</th><th>🍷 Cena</th></tr></thead><tbody>';
+    h += '<div class="coc-semnav"><button class="btn btn-sm btn-ghost" data-act="sem" data-d="-1">←</button><b>' + (st.sem === 0 ? 'Esta semana' : esc(fmtFecha(ini, 'corta') + ' – ' + fmtFecha(addDias(ini, 6), 'corta'))) + '</b>' +
+      '<button class="btn btn-sm btn-ghost" data-act="sem" data-d="1">→</button></div>';
     for (var i = 0; i < 7; i++) {
       var f = addDias(ini, i);
-      h += '<tr class="' + (f === hoy() ? 'coc-fila-hoy' : '') + '"><th><b>' + esc(nombreDia(f)) + '</b><small>' + esc(fmtFecha(f, 'corta')) + '</small></th>' + celdaHTML(f, 'almuerzo') + celdaHTML(f, 'cena') + '</tr>';
+      h += '<div class="card coc-dia' + (f === hoyF ? ' coc-dia-hoy' : '') + (f < hoyF ? ' coc-pasado' : '') + '"><div class="coc-dia-t">' + esc(nombreDia(f)) + ' <small>' + esc(fmtFecha(f, 'corta')) + (f === hoyF ? ' · hoy' : '') + '</small></div>' +
+        filaServicio(f, 'almuerzo') + filaServicio(f, 'cena') + '</div>';
     }
-    h += '</tbody></table></div><div class="coc-leyenda"><span class="coc-lg coc-lg-ok"></span> Sin repetición <span class="coc-lg coc-lg-bad"></span> Conflicto (pasa el mouse para ver quién) <span class="coc-lg coc-lg-d"></span> Falta alternativa de dieta</div></div>';
+    h += '<div class="coc-wa"><button class="btn btn-primary" data-act="sugerir">✨ Arreglar el menú solo</button></div>';
 
-    // Intervalos
-    var hoyF = hoy();
-    h += '<div class="card coc-intervalos"><div class="card-head"><h3>Intervalos por plato</h3></div><div class="muted coc-sub">Último servicio y primera fecha en que puede volver a salir.</div><div class="coc-int-scroll"><table class="table"><thead><tr><th>Plato</th><th>Último</th><th>Próximo</th><th>Disponible</th></tr></thead><tbody>';
+    // semáforo de platos
+    var rows = [];
     platos().filter(function (p) { return p.tipo === 'almuerzo' || p.tipo === 'cena'; }).forEach(function (p) {
-      var u = ultimoUso(p.id, hoyF), pr = proximoProg(p.id, hoyF);
-      var s = p.tipo === 'cena' ? 'cena' : 'almuerzo';
-      var disp = disponibleDesde(p.id, s, hoyF);
-      h += '<tr><td>' + esc(p.nombre) + '</td><td>' + (u ? esc(fmtFecha(u, 'corta')) : '<span class="muted">—</span>') + '</td><td>' + (pr ? esc(fmtFecha(pr, 'corta')) : '<span class="muted">—</span>') + '</td><td>' +
-        (disp && disp <= hoyF ? '<span class="badge b-ok">Ya</span>' : '<span class="badge b-warn">' + esc(etqDisp(disp)) + '</span>') + '</td></tr>';
+      var disp = disponibleDesde(p.id, p.tipo === 'cena' ? 'cena' : 'almuerzo', hoyF);
+      rows.push({ p: p, ok: !!(disp && disp <= hoyF), disp: disp });
     });
-    h += '</tbody></table></div></div></div>';
+    rows.sort(function (a, b) {
+      if (a.ok !== b.ok) return a.ok ? -1 : 1;
+      return (a.disp || '9999').localeCompare(b.disp || '9999') || a.p.nombre.localeCompare(b.p.nombre);
+    });
+    h += '<div class="card coc-semaforo"><div class="card-head"><h3>¿Qué plato puede salir?</h3></div><ul class="coc-list">' + rows.map(function (r) {
+      return '<li class="coc-sem-li"><span>' + esc(r.p.nombre) + '</span>' + (r.ok ? '<span class="coc-verde">🟢 Puede salir</span>' : '<span class="coc-rojo">🔴 ' + (r.disp ? 'Vuelve el ' + esc(diaCorto(r.disp)) : 'No vuelve pronto') + '</span>') + '</li>';
+    }).join('') + '</ul></div>';
     return h;
   }
 
@@ -395,19 +349,20 @@
       var cf = conflictos(f, s, p.id);
       return { p: p, cf: cf, disp: cf.length ? disponibleDesde(p.id, s, f) : null };
     });
+    cands = cands.filter(function (c) { return !c.cf.length || sel.plato === c.p.id; });
     cands.sort(function (a, b) {
       if (!!a.cf.length !== !!b.cf.length) return a.cf.length ? 1 : -1;
       var ta = a.p.tipo === s ? 0 : 1, tb = b.p.tipo === s ? 0 : 1;
       if (ta !== tb) return ta - tb;
       return a.p.nombre.localeCompare(b.p.nombre);
     });
-    var html = '<p class="muted">' + esc(nombreDia(f) + ' ' + fmtFecha(f, 'larga')) + ' · ' + (s === 'almuerzo' ? 'Almuerzo' : 'Cena') + ' · ' + comen(f, s).length + ' reservas comen' + '</p>';
+    var html = '<p class="muted">' + esc(nombreDia(f) + ' ' + fmtFecha(f, 'larga')) + ' · ' + (s === 'almuerzo' ? 'Almuerzo' : 'Cena') + '</p>';
     if (needTxt) html += '<div class="coc-aviso">⚠️ Hay ' + esc(needTxt) + ': asegúrate de ofrecer alternativa.</div>';
     html += '<div id="coc-m-list" class="coc-opts">' + cands.map(function (c) {
       var falt = dietasFaltantes(c.p, need);
       var h = '<button type="button" class="coc-opt' + (c.cf.length ? ' coc-opt-bad' : '') + (sel.plato === c.p.id ? ' sel' : '') + '" data-id="' + c.p.id + '">' +
         '<span class="coc-opt-n">' + esc(c.p.nombre) + ' ' + aptoChips(c.p) + '</span>';
-      if (c.cf.length) h += '<span class="coc-opt-r">⛔ ' + esc(c.cf[0].txt) + ' · disponible desde ' + esc(etqDisp(c.disp)) + '</span>';
+      if (c.cf.length) h += '<span class="coc-opt-r">⛔ ' + esc(c.cf[0].txt) + '</span>';
       else h += '<span class="coc-opt-r coc-ok">✔ Disponible</span>';
       if (falt.length) h += '<span class="coc-opt-r coc-opt-d">⚠️ Hay ' + falt.map(function (k) { return need[k] + ' ' + DIETA_LBL[k] + (need[k] > 1 ? 's' : ''); }).join(', ') + ': elige alternativa</span>';
       return h + '</button>';
@@ -418,7 +373,7 @@
     html += '<label>Alternativa para dietas<select id="coc-m-alt"><option value="">— ninguna —</option>' + altC.map(function (p) { return '<option value="' + p.id + '"' + (m.altId === p.id ? ' selected' : '') + '>' + esc(p.nombre) + '</option>'; }).join('') + '</select></label></div>';
 
     modal({
-      titulo: 'Elegir plato', html: html, ancho: 640, acciones: [
+      titulo: 'Cambiar plato', html: html, ancho: 640, acciones: [
         { label: 'Quitar plato', clase: 'btn-ghost', onClick: function () { var x = slot(f, s); if (x) { x.platoId = null; x.altId = null; guardar(); } limpiar(); render(); toast('Plato quitado'); } },
         { label: 'Guardar', clase: 'btn-primary', onClick: function () {
           if (!sel.plato) { toast('Elige un plato de la lista'); return false; }
@@ -556,24 +511,31 @@
   /* ---------- Vista ---------- */
   function cuerpo() {
     limpiar();
-    var tabs = [['hoy', '📋 Hoy'], ['menu', '🔁 Menú y rotación'], ['receta', '📖 Recetario']];
+    var tabs = [['hoy', 'Hoy'], ['menu', 'Menú'], ['receta', 'Recetario']];
     var h = '<div class="tabs coc-tabs">' + tabs.map(function (t) { return '<button class="tab' + (st.tab === t[0] ? ' active' : '') + '" data-act="tab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += st.tab === 'menu' ? tabMenu() : st.tab === 'receta' ? tabReceta() : tabHoy();
     return h;
   }
 
+  function usr(u) { return u || (typeof window !== 'undefined' && window.usuario) || (typeof W !== 'undefined' && W.usuario) || null; }
+  function tieneAreaU(u, a) {
+    u = usr(u); if (!u) return false;
+    if (u.tipo === 'admin' || u.area === 'admin') return true;
+    if (typeof rolesDe === 'function') { var r = rolesDe(u); return L(r).indexOf('admin') >= 0 || L(r).indexOf(a) >= 0; }
+    return u.area === a || L(u.roles).indexOf(a) >= 0;
+  }
   function visibleCocina(u) {
-    if (!u) return false;
+    u = usr(u); if (!u) return false;
+    if (tieneAreaU(u, 'cocina')) return true;
     try { if (typeof puede === 'function' && puede('cocina')) return true; } catch (e) { }
-    return u.area === 'cocina' || L(u.roles).indexOf('cocina') >= 0;
+    return false;
   }
 
   if (typeof registrarVista === 'function') registrarVista('cocina', {
     titulo: 'Cocina', ico: '🍽️', orden: 40, grupo: 'Cocina', visible: visibleCocina,
     render: function (params) {
       if (params && params.tab) st.tab = params.tab;
-      return '<div class="view-head"><div class="vh-txt"><h2>Cocina</h2><p>Quién come qué, cuándo, y que nadie repita plato.</p></div></div><div class="coc-wrap">' + cuerpo() + '</div>' +
-        '<div class="nota-demo">💡 En la versión real: los comensales salen de las reservas y planes en vivo, y los cambios que hace la IA (ej. “no cenamos hoy”) llegan solos a este panel.</div>';
+      return '<div class="view-head"><div class="vh-txt"><h2>Cocina</h2></div></div><div class="coc-wrap">' + cuerpo() + '</div>';
     },
     bind: function (root) {
       var wrap = root.querySelector('.coc-wrap'); if (!wrap) return;
@@ -595,7 +557,7 @@
           if (!D().config) DB.config = {};
           if (!DB.config.reglaNoRepetir) DB.config.reglaNoRepetir = { dias: 7, modo: 'estadia' };
           DB.config.reglaNoRepetir.dias = v;
-          guardar(); pintar(); toast('Mínimo extra: ' + v + ' días');
+          guardar(); pintar(); toast('Regla: ' + v + ' días');
         }
       });
     }
@@ -603,12 +565,19 @@
 
   if (typeof registrarWidget === 'function') registrarWidget('cocina_hoy', {
     orden: 20,
-    visible: function (u) { return visibleCocina(u) || (u && u.area === 'admin') || (u && u.tipo === 'admin'); },
+    visible: function (u) { return visibleCocina(u); },
     render: function () {
-      var c = (typeof comensales === 'function' ? comensales(hoy()) : null) || { desayuno: 0, almuerzo: 0, cena: 0, dietas: {} };
-      var dt = Object.keys(c.dietas || {}).reduce(function (a, k) { return a + (c.dietas[k] || 0); }, 0);
-      return '<div class="card"><div class="card-head"><h3>🍽️ Hoy en cocina</h3></div><div><b>' + c.desayuno + '</b> desayunos · <b>' + c.almuerzo + '</b> almuerzos · <b>' + c.cena + '</b> cenas · <b>' + dt + '</b> dietas</div>' +
-        '<div class="row coc-gap"><button class="btn btn-sm" data-ir="cocina">Abrir panel de cocina</button></div></div>';
+      var f = hoy();
+      var c = (typeof comensales === 'function' ? comensales(f) : null) || { desayuno: 0, almuerzo: 0, cena: 0 };
+      var h = '<div class="card coc-w"><div class="card-head"><h3>🍽️ Hoy en cocina</h3></div><div class="coc-w-n">🥐 <b>' + c.desayuno + '</b> · 🍲 <b>' + c.almuerzo + '</b> · 🍷 <b>' + c.cena + '</b></div>';
+      var dd = dietasServicio(f, 'almuerzo').concat(dietasServicio(f, 'cena')), vistos = {}, uniq = [];
+      dd.forEach(function (d) { var k = d.nombre + d.dieta; if (!vistos[k]) { vistos[k] = 1; uniq.push(d); } });
+      if (uniq.length) h += '<div class="coc-w-d">🥗 ' + uniq.slice(0, 3).map(function (d) { return esc(d.nombre) + ' (' + esc(DIETA_LBL[d.dieta] || d.dieta) + ')'; }).join(', ') + (uniq.length > 3 ? ' +' + (uniq.length - 3) : '') + '</div>';
+      SERVS.forEach(function (s) {
+        var m = slot(f, s), p = m && platoPorId(m.platoId);
+        h += '<div class="coc-w-p"><span class="muted">' + (s === 'almuerzo' ? 'Almuerzo' : 'Cena') + '</span> ' + (p ? esc(p.nombre) : '<span class="muted">sin plato</span>') + '</div>';
+      });
+      return h + '<div class="row coc-gap"><button class="btn btn-sm" data-ir="cocina">Abrir cocina</button></div></div>';
     },
     bind: function (root) {
       Array.prototype.forEach.call(root.querySelectorAll('[data-ir="cocina"]'), function (b) { b.addEventListener('click', function () { irA('cocina'); }); });

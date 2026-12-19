@@ -10,7 +10,7 @@
     loza: { label: 'Loza', ico: '🍽️' }, cubiertos: { label: 'Cubiertos', ico: '🍴' }, cristaleria: { label: 'Cristalería', ico: '🥂' },
     ropa_cama: { label: 'Ropa de cama', ico: '🛏️' }, toallas: { label: 'Toallas', ico: '🧖' },
     amenities: { label: 'Amenities', ico: '🧴' }, aseo: { label: 'Aseo', ico: '🧽' },
-    lena_gas: { label: 'Leña y gas', ico: '🪵' }, mantencion: { label: 'Mantención', ico: '🔧' }
+    lena_gas: { label: 'Leña y gas', ico: '🪵' }, herramientas: { label: 'Herramientas', ico: '🛠️' }, mantencion: { label: 'Mantención', ico: '🔧' }
   };
   var TABS = [
     { k: 'cocina', label: '🍳 Cocina', cats: ['alimentos', 'bebidas'] },
@@ -18,11 +18,11 @@
     { k: 'ropa', label: '🛏️ Ropa de cama y toallas', cats: ['ropa_cama', 'toallas'] },
     { k: 'aseo', label: '🧴 Aseo y amenities', cats: ['aseo', 'amenities'] },
     { k: 'lena', label: '🪵 Leña y gas', cats: ['lena_gas'] },
-    { k: 'mant', label: '🔧 Mantención', cats: ['mantencion'] },
+    { k: 'mant', label: '🔧 Mantención y herramientas', cats: ['mantencion', 'herramientas'] },
     { k: 'pedidos', label: '📦 Pedidos a proveedores', cats: null }
   ];
-  var DEF_UBIC = { alimentos: 'Bodega cocina', bebidas: 'Bodega de vinos', loza: 'Comedor', cubiertos: 'Comedor', cristaleria: 'Comedor', ropa_cama: 'Lavandería', toallas: 'Lavandería', amenities: 'Bodega aseo', aseo: 'Bodega aseo', lena_gas: 'Leñera', mantencion: 'Bodega mantención' };
-  var DEF_PROV = { alimentos: 'p1', bebidas: 'p1', loza: 'p6', cubiertos: 'p6', cristaleria: 'p6', ropa_cama: 'p6', toallas: 'p6', amenities: 'p6', aseo: 'p6', lena_gas: 'p5', mantencion: 'p5' };
+  var DEF_UBIC = { alimentos: 'Bodega cocina', bebidas: 'Bodega de vinos', loza: 'Comedor', cubiertos: 'Comedor', cristaleria: 'Comedor', ropa_cama: 'Lavandería', toallas: 'Lavandería', amenities: 'Bodega aseo', aseo: 'Bodega aseo', lena_gas: 'Leñera', mantencion: 'Bodega mantención', herramientas: 'Bodega mantención' };
+  var DEF_PROV = { alimentos: 'p1', bebidas: 'p1', loza: 'p6', cubiertos: 'p6', cristaleria: 'p6', ropa_cama: 'p6', toallas: 'p6', amenities: 'p6', aseo: 'p6', lena_gas: 'p5', mantencion: 'p5', herramientas: 'p5' };
 
   /* ---------- SEMILLA ---------- */
   function I(id, nombre, cat, unidad, stock, minimo, ubic, prov, costo, extra) {
@@ -135,7 +135,15 @@
       I('i_bencina', 'Bencina (motosierra/desmalezadora)', 'mantencion', 'lt', 12, 15, BM, 'p5', 1500),
       I('i_aceite_mot', 'Aceite 2 tiempos', 'mantencion', 'lt', 3, 2, BM, 'p5', 6500),
       I('i_clavos', 'Clavos y tornillos (surtido)', 'mantencion', 'caja', 6, 4, BM, 'p5', 5500),
-      I('i_pintura', 'Pintura exterior (madera)', 'mantencion', 'galón', 4, 3, BM, 'p5', 24000)
+      I('i_pintura', 'Pintura exterior (madera)', 'mantencion', 'galón', 4, 3, BM, 'p5', 24000),
+      I('i_motosierra', 'Motosierra', 'herramientas', 'unid', 1, 1, BM, 'p5', 480000),
+      I('i_desmalezadora', 'Desmalezadora', 'herramientas', 'unid', 1, 1, BM, 'p5', 320000),
+      I('i_rep_bomba', 'Repuestos de bomba de agua', 'herramientas', 'kit', 1, 2, BM, 'p5', 38000),
+      I('i_cadena', 'Cadenas de motosierra (repuesto)', 'herramientas', 'unid', 2, 3, BM, 'p5', 28000),
+      I('i_hacha', 'Hachas y cuñas', 'herramientas', 'unid', 3, 2, BM, 'p5', 22000),
+      I('i_caja_herr', 'Caja de herramientas', 'herramientas', 'unid', 2, 1, BM, 'p5', 65000),
+      I('i_escalera', 'Escalera 3 m', 'herramientas', 'unid', 2, 1, BM, 'p5', 54000),
+      I('i_fusibles', 'Fusibles y enchufes', 'herramientas', 'caja', 3, 2, BM, 'p5', 9500)
     ];
   }
 
@@ -157,10 +165,31 @@
   function puedeGeneral() { try { return typeof puede === 'function' && puede('inventario_general'); } catch (e) { return false; } }
   function puedeAlim() { try { return typeof puede === 'function' && puede('inventario_alimentos'); } catch (e) { return false; } }
   function puedePedir() { try { return typeof puede === 'function' && puede('pedidos_proveedores'); } catch (e) { return false; } }
-  function catsPermitidas() { return puedeGeneral() ? Object.keys(CATS) : (puedeAlim() ? ['alimentos', 'bebidas'] : []); }
+  function usr(u) { return u || (typeof window !== 'undefined' && window.usuario) || (typeof W !== 'undefined' && W.usuario) || null; }
+  function areasDe(u) {
+    u = usr(u); if (!u) return [];
+    if (typeof rolesDe === 'function') { try { return L(rolesDe(u)); } catch (e) { } }
+    if (u.tipo === 'admin' || u.area === 'admin') return ['admin'];
+    var r = L(u.roles).slice(); if (u.area && r.indexOf(u.area) < 0) r.push(u.area); return r;
+  }
+  function esAdm(u) { u = usr(u); return !!u && (u.tipo === 'admin' || u.area === 'admin' || areasDe(u).indexOf('admin') >= 0); }
+  var CATS_AREA = { cocina: ['alimentos', 'bebidas'], lavanderia: ['ropa_cama', 'toallas'], mantencion: ['herramientas', 'mantencion', 'lena_gas'] };
+  function areasPerfil(u) { return areasDe(u).filter(function (a) { return CATS_AREA[a]; }); }
+  function catsPermitidas(u) {
+    if (esAdm(u)) return Object.keys(CATS);
+    var ap = areasPerfil(u), out = [];
+    ap.forEach(function (a) { CATS_AREA[a].forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); }); });
+    if (out.length) return out;
+    return puedeGeneral() ? Object.keys(CATS) : (puedeAlim() ? ['alimentos', 'bebidas'] : []);
+  }
+  function asegurarHerr() {
+    if (!Array.isArray(D().inventario)) return;
+    if (D().inventario.some(function (i) { return i.categoria === 'herramientas'; })) return;
+    inventarioSeed().filter(function (i) { return i.categoria === 'herramientas'; }).forEach(function (i) { DB.inventario.push(i); });
+  }
   function itemsPermitidos() { var c = catsPermitidas(); return inv().filter(function (i) { return c.indexOf(i.categoria) >= 0; }); }
   function tabsVisibles() {
-    return TABS.filter(function (t) { return puedeGeneral() || t.k === 'cocina' || t.k === 'pedidos'; });
+    return TABS.filter(function (t) { return esAdm() || puedeGeneral() || t.k === 'cocina' || t.k === 'pedidos'; });
   }
   function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function nn(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('es-CL', { maximumFractionDigits: 2 }); }
@@ -235,14 +264,14 @@
 
   function vistaRopa() {
     var items = filtrar(['ropa_cama', 'toallas']);
-    var h = buscador() + '<div class="nota-demo">🧺 Ciclo de lavandería: <b>Limpias</b> (bodega) → <b>En uso</b> (habitaciones) → <b>En lavado</b> → vuelven limpias.</div><div class="grid-3 inv-ropa">';
-    if (!items.length) return buscador() + '<div class="empty">No hay ítems que coincidan.</div>';
+    var h = '<div class="grid-3 inv-ropa">';
+    if (!items.length) return '<div class="empty">No hay ítems que coincidan.</div>';
     items.forEach(function (i) {
       var u = i.enUso || 0, w = i.enLavado || 0, c = i.stock || 0, tot = Math.max(1, c + u + w), e = estado(i);
       h += '<div class="card inv-ciclo ' + (e.k !== 'ok' ? 'inv-ciclo-' + e.k : '') + '"><div class="card-head"><h4>' + esc(i.nombre) + '</h4><span class="badge ' + e.cls + '">' + e.txt + '</span></div>' +
         '<div class="inv-cbar"><i class="inv-c-limpia" style="width:' + (c / tot * 100) + '%"></i><i class="inv-c-uso" style="width:' + (u / tot * 100) + '%"></i><i class="inv-c-lav" style="width:' + (w / tot * 100) + '%"></i></div>' +
         '<div class="inv-cnums"><div><b>' + c + '</b><small>Limpias</small></div><div><b>' + u + '</b><small>En uso</small></div><div><b>' + w + '</b><small>En lavado</small></div></div>' +
-        '<div class="muted">Mínimo limpias: ' + nn(i.minimo) + ' · ' + esc(i.ubicacion || '') + '</div>' +
+        '<div class="muted">Mínimo limpias: ' + nn(i.minimo) + '</div>' +
         '<div class="row inv-ciclo-btns"><input type="number" min="1" value="5" class="inv-n" id="n_' + i.id + '"><button class="btn btn-sm" data-act="ciclo" data-m="uso" data-id="' + i.id + '" title="Limpias → en uso">A habitaciones</button>' +
         '<button class="btn btn-sm" data-act="ciclo" data-m="lavar" data-id="' + i.id + '">Mandar a lavado</button><button class="btn btn-sm btn-primary" data-act="ciclo" data-m="volver" data-id="' + i.id + '">Volvió de lavado</button></div></div>';
     });
@@ -262,8 +291,8 @@
     var cand = itemsPermitidos().filter(function (i) { return bajoMin(i) || borr.some(function (b) { return b.invId === i.id; }); });
     var grupos = {};
     cand.forEach(function (i) { var k = i.proveedorId || 'sin'; (grupos[k] = grupos[k] || []).push(i); });
-    var h = '<div class="nota-demo">📦 Agrupado por proveedor, con cantidad sugerida (mínimo × 2 − stock). Edita las cantidades y envía por WhatsApp o correo.' + (borr.length ? ' <b>' + borr.length + ' ítem(s) agregados desde Cocina → Recetario.</b>' : '') + '</div>';
-    if (!puedePedir()) h += '<div class="coc-aviso inv-aviso">🔒 Tu perfil no tiene el permiso “pedidos a proveedores”: puedes ver las listas, pero no marcarlas como enviadas.</div>';
+    var h = '';
+    if (!puedePedir() && !esAdm()) h += '<div class="coc-aviso inv-aviso">Puedes ver las listas, pero no marcarlas como enviadas.</div>';
     var keys = Object.keys(grupos);
     if (!keys.length) h += '<div class="empty">🎉 Nada bajo mínimo: no hay nada que pedir por ahora.</div>';
     h += '<div class="grid-2 inv-prov">';
@@ -273,22 +302,21 @@
       var mail = prov && prov.email ? 'mailto:' + prov.email + '?subject=' + encodeURIComponent('Pedido Peuma Lodge · ' + fmtFecha(info.entrega, 'corta')) + '&body=' + encodeURIComponent(info.texto) : '';
       h += '<div class="card inv-pcard"><div class="card-head"><h3>' + esc(prov ? prov.nombre : 'Sin proveedor') + '</h3><span class="badge b-info">' + esc(prov ? prov.rubro || '' : '') + '</span></div>' +
         '<div class="muted">Entrega estimada: <b>' + esc(nombreDia(info.entrega) + ' ' + fmtFecha(info.entrega, 'corta')) + '</b>' + (prov && prov.diasEntrega ? ' (reparte ' + esc(L(prov.diasEntrega).join(' y ')) + ')' : '') + '</div>' +
-        '<table class="table"><thead><tr><th>Ítem</th><th>Stock / mín.</th><th>Pedir</th></tr></thead><tbody>' +
-        rows.map(function (r) { return '<tr><td>' + esc(r.i.nombre) + '</td><td class="muted">' + nn(r.i.stock) + ' / ' + nn(r.i.minimo) + ' ' + esc(r.i.unidad) + '</td><td><input type="number" min="0" step="any" class="inv-num inv-cant" data-id="' + r.i.id + '" value="' + r.cant + '"> ' + esc(r.i.unidad) + '</td></tr>'; }).join('') +
-        '</tbody></table><div class="row"><b>Total estimado: ' + esc(fmtCLP(total)) + '</b><span class="spacer"></span></div>' +
+        '<div class="inv-plist">' + rows.map(function (r) { return '<div class="inv-prow"><div><b>' + esc(r.i.nombre) + '</b><div class="muted">' + nn(r.i.stock) + ' / ' + nn(r.i.minimo) + ' ' + esc(r.i.unidad) + '</div></div><div class="inv-pcant"><input type="number" min="0" step="any" class="inv-num inv-cant" data-id="' + r.i.id + '" value="' + r.cant + '"> <small>' + esc(r.i.unidad) + '</small></div></div>'; }).join('') + '</div>' +
+        '<div class="row"><b>Total estimado: ' + esc(fmtCLP(total)) + '</b><span class="spacer"></span></div>' +
         '<div class="row inv-pbtns">' + (prov ? btnWA(prov.tel, info.texto, 'Enviar por WhatsApp') : '') + (mail ? '<a class="btn" href="' + mail + '">✉️ Correo</a>' : '') +
-        '<button class="btn btn-primary" data-act="enviado" data-k="' + k + '"' + (puedePedir() ? '' : ' disabled') + '>Marcar como enviado</button></div></div>';
+        '<button class="btn btn-primary" data-act="enviado" data-k="' + k + '"' + (puedePedir() || esAdm() ? '' : ' disabled') + '>Marcar como enviado</button></div></div>';
     });
     h += '</div>';
 
     var peds = L(D().pedidos).filter(function (p) { return L(p.items).every(function (x) { var it = itemPorId(x.invId); return !it || cats.indexOf(it.categoria) >= 0; }); }).slice().sort(function (a, b) { return (b.fecha || '').localeCompare(a.fecha || ''); });
     h += '<div class="card inv-hist"><div class="card-head"><h3>Pedidos en curso e historial</h3></div>';
     if (!peds.length) h += '<div class="empty">Aún no hay pedidos registrados.</div>';
-    else h += '<table class="table"><thead><tr><th>Proveedor</th><th>Enviado</th><th>Entrega</th><th>Detalle</th><th>Estado</th><th></th></tr></thead><tbody>' + peds.map(function (p) {
-      return '<tr><td>' + esc(provNombre(p.provId)) + '</td><td>' + esc(fmtFecha(p.fecha, 'corta')) + '</td><td>' + esc(fmtFecha(p.entrega, 'corta')) + '</td><td class="muted">' + L(p.items).map(function (x) { var it = itemPorId(x.invId); return nn(x.cant) + ' ' + (it ? it.unidad + ' ' + esc(it.nombre) : x.invId); }).join(', ') + '</td>' +
-        '<td><span class="badge ' + (p.estado === 'recibido' ? 'b-ok' : 'b-info') + '">' + (p.estado === 'recibido' ? 'Recibido' : 'Enviado') + '</span></td>' +
-        '<td>' + (p.estado === 'enviado' ? '<button class="btn btn-sm btn-primary" data-act="recibir" data-id="' + p.id + '">Recibir pedido</button>' : '') + '</td></tr>';
-    }).join('') + '</tbody></table>';
+    else h += '<div class="inv-plist">' + peds.map(function (p) {
+      return '<div class="inv-prow"><div><b>' + esc(provNombre(p.provId)) + '</b> <span class="badge ' + (p.estado === 'recibido' ? 'b-ok' : 'b-info') + '">' + (p.estado === 'recibido' ? 'Recibido' : 'Enviado') + '</span>' +
+        '<div class="muted">' + L(p.items).map(function (x) { var it = itemPorId(x.invId); return nn(x.cant) + ' ' + (it ? it.unidad + ' ' + esc(it.nombre) : x.invId); }).join(', ') + '</div><div class="muted">Entrega ' + esc(fmtFecha(p.entrega, 'corta')) + '</div></div>' +
+        (p.estado === 'enviado' ? '<button class="btn btn-sm btn-primary" data-act="recibir" data-id="' + p.id + '">Recibir</button>' : '') + '</div>';
+    }).join('') + '</div>';
     return h + '</div>';
   }
 
@@ -427,7 +455,7 @@
     toast(m === 'lavar' ? q + ' enviados a lavado 🧺' : m === 'uso' ? q + ' pasan a habitaciones' : q + ' vuelven limpios ✔');
   }
   function marcarEnviado(k, repintar) {
-    if (!puedePedir()) return toast('No tienes permiso para enviar pedidos');
+    if (!puedePedir() && !esAdm()) return toast('No tienes permiso para enviar pedidos');
     var cats = catsPermitidas(), borr = L(D().pedidoBorrador);
     var items = itemsPermitidos().filter(function (i) { return (i.proveedorId || 'sin') === k && (bajoMin(i) || borr.some(function (b) { return b.invId === i.id; })); });
     if (!items.length) return;
@@ -448,22 +476,67 @@
   }
 
   /* ---------- Vista ---------- */
+  function tituloVista() {
+    if (esAdm()) return 'Inventario';
+    var a = areasPerfil();
+    if (a.length === 1) return a[0] === 'lavanderia' ? 'Ropa blanca' : a[0] === 'mantencion' ? 'Herramientas' : 'Inventario';
+    return 'Inventario';
+  }
+  function modoVista() {
+    if (esAdm()) return 'admin';
+    var a = areasPerfil();
+    if (a.indexOf('cocina') >= 0) return 'cocina';
+    if (a.indexOf('mantencion') >= 0) return 'mantencion';
+    if (a.indexOf('lavanderia') >= 0) return 'lavanderia';
+    return 'admin';
+  }
+  function listaSimple(items, conAviso) {
+    if (!items.length) return '<div class="empty">No hay ítems que coincidan.</div>';
+    return '<div class="inv-lista">' + items.map(function (i) {
+      var e = estado(i);
+      return '<div class="inv-row inv-' + e.k + '"><div class="inv-row-n"><b>' + esc(i.nombre) + '</b><div class="muted">mín. ' + nn(i.minimo) + ' ' + esc(i.unidad) + (e.k !== 'ok' ? ' · <span class="inv-flag">' + e.txt + '</span>' : '') + '</div></div>' +
+        (conAviso ? '<div class="inv-row-s"><b>' + nn(i.stock) + '</b> <small>' + esc(i.unidad) + '</small></div>' +
+          (i.avisado === hoy() ? '<span class="badge b-ok">Avisado ✓</span>' : '<button class="btn btn-sm" data-act="avisar" data-id="' + i.id + '">Avisar que falta</button>') : stockCtl(i)) + '</div>';
+    }).join('') + '</div>';
+  }
+  function avisarFalta(id, repintar) {
+    var i = itemPorId(id); if (!i) return;
+    i.avisado = hoy(); cambio();
+    log('🔔', 'Mantención avisa que falta: ' + i.nombre);
+    if (typeof notificar === 'function') notificar({ para: 'admin', texto: 'Falta ' + i.nombre + ' (quedan ' + nn(i.stock) + ' ' + i.unidad + ')', ico: '🔧', vista: 'inventario' });
+    repintar(); toast('Aviso enviado ✔');
+  }
   function cuerpo() {
-    var tabs = tabsVisibles();
-    if (!tabs.some(function (t) { return t.k === st.tab; })) st.tab = tabs[0] ? tabs[0].k : 'cocina';
-    var cur = tabs.filter(function (t) { return t.k === st.tab; })[0] || TABS[0];
-    var h = '<div class="view-head"><div class="vh-txt"><h2>Inventario</h2><p>Comida, loza, ropa de cama, aseo, leña y todo lo que se acaba.</p></div><div class="vh-actions"><button class="btn" data-act="export">⬇️ Exportar planilla (CSV)</button><button class="btn" data-act="import">⬆️ Importar desde planilla</button></div></div>' +
-      kpis(itemsPermitidos()) + '<div class="tabs inv-tabs">' + tabs.map(function (t) { return '<button class="tab' + (t.k === st.tab ? ' active' : '') + '" data-act="tab" data-v="' + t.k + '">' + t.label + '</button>'; }).join('') + '</div>';
-    h += cur.k === 'pedidos' ? vistaPedidos() : cur.k === 'ropa' ? vistaRopa() : vistaTabla(cur);
+    asegurarHerr();
+    var modo = modoVista(), titulo = tituloVista(), h = '';
+    if (modo === 'admin') {
+      var tabs = tabsVisibles();
+      if (!tabs.some(function (t) { return t.k === st.tab; })) st.tab = tabs[0] ? tabs[0].k : 'cocina';
+      var cur = tabs.filter(function (t) { return t.k === st.tab; })[0] || TABS[0];
+      h = '<div class="view-head"><div class="vh-txt"><h2>' + titulo + '</h2></div><div class="vh-actions"><button class="btn" data-act="export">⬇️ Exportar CSV</button><button class="btn" data-act="import">⬆️ Importar</button></div></div>' +
+        kpis(itemsPermitidos()) + '<div class="tabs inv-tabs">' + tabs.map(function (t) { return '<button class="tab' + (t.k === st.tab ? ' active' : '') + '" data-act="tab" data-v="' + t.k + '">' + t.label + '</button>'; }).join('') + '</div>';
+      h += cur.k === 'pedidos' ? vistaPedidos() : cur.k === 'ropa' ? vistaRopa() : vistaTabla(cur);
+      return h;
+    }
+    h = '<div class="view-head"><div class="vh-txt"><h2>' + titulo + '</h2></div></div>';
+    if (modo === 'cocina') {
+      if (st.tab !== 'pedidos') st.tab = 'cocina';
+      h += '<div class="tabs inv-tabs"><button class="tab' + (st.tab === 'cocina' ? ' active' : '') + '" data-act="tab" data-v="cocina">Alimentos</button><button class="tab' + (st.tab === 'pedidos' ? ' active' : '') + '" data-act="tab" data-v="pedidos">Pedidos</button></div>';
+      h += st.tab === 'pedidos' ? vistaPedidos() : buscador() + listaSimple(filtrar(['alimentos', 'bebidas']), false);
+    } else if (modo === 'mantencion') {
+      h += buscador() + listaSimple(filtrar(['herramientas', 'mantencion', 'lena_gas']), true);
+    } else {
+      h += vistaRopa();
+    }
     return h;
   }
 
   if (typeof registrarVista === 'function') registrarVista('inventario', {
     titulo: 'Inventario', ico: '📦', orden: 30, grupo: 'Operación',
-    visible: function () { return puedeGeneral() || puedeAlim(); },
+    visible: function () { return catsPermitidas().length > 0; },
     render: function (params) {
       if (params && params.tab) st.tab = params.tab;
-      return '<div class="inv-wrap">' + cuerpo() + '</div><div class="nota-demo">💡 En la versión real: sincronización con su Google Sheet, y los pedidos salen directo al WhatsApp/correo del proveedor.</div>';
+      return '<div class="inv-wrap">' + cuerpo() + '</div>';
     },
     bind: function (root) {
       var wrap = root.querySelector('.inv-wrap'); if (!wrap) return;
@@ -481,6 +554,7 @@
         else if (a === 'stk') { var i = itemPorId(id); if (i) { setStock(id, (i.stock || 0) + parseFloat(el.getAttribute('data-d'))); pintar(); } }
         else if (a === 'quiebre') modalQuiebre(id, pintar);
         else if (a === 'ciclo') ciclo(id, el.getAttribute('data-m'), pintar);
+        else if (a === 'avisar') avisarFalta(id, pintar);
         else if (a === 'enviado') marcarEnviado(el.getAttribute('data-k'), pintar);
         else if (a === 'recibir') recibirPedido(id, pintar);
         else if (a === 'export') exportarCSV();
@@ -497,21 +571,38 @@
     }
   });
 
+  /* ---------- Widgets ---------- */
+  function irInv(root, tab) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-ir="inventario"]'), function (b) { b.addEventListener('click', function () { irA('inventario', tab ? { tab: tab } : undefined); }); });
+  }
   if (typeof registrarWidget === 'function') registrarWidget('inventario_bajo', {
     orden: 30,
-    visible: function (u) {
-      if (!u || u.rol === 'huesped') return false;
-      return puedeGeneral() || puedeAlim() || u.area === 'cocina' || u.area === 'lavanderia' || u.area === 'admin' || u.tipo === 'admin';
-    },
+    visible: function (u) { if (!u || u.rol === 'huesped') return false; return catsPermitidas(u).length > 0; },
     render: function () {
-      var items = itemsPermitidos(), bajos = items.filter(bajoMin);
-      return '<div class="card"><div class="card-head"><h3>📦 Inventario</h3></div><div><b>' + bajos.length + '</b> ítem' + (bajos.length === 1 ? '' : 's') + ' bajo mínimo' +
-        (bajos.length ? '<div class="muted inv-w-lista">' + bajos.slice(0, 4).map(function (i) { return esc(i.nombre); }).join(' · ') + (bajos.length > 4 ? '…' : '') + '</div>' : '') + '</div>' +
-        '<div class="row"><button class="btn btn-sm" data-ir="inventario">Ver inventario</button></div></div>';
+      var bajos = itemsPermitidos().filter(bajoMin);
+      var h = '<div class="card"><div class="card-head"><h3>📦 Se está acabando</h3></div>';
+      if (!bajos.length) h += '<div class="muted">Todo en orden.</div>';
+      else h += '<ul class="inv-w-ul">' + bajos.slice(0, 4).map(function (i) { return '<li><span>' + esc(i.nombre) + '</span><b>' + nn(i.stock) + ' / ' + nn(i.minimo) + ' ' + esc(i.unidad) + '</b></li>'; }).join('') + '</ul>' + (bajos.length > 4 ? '<div class="muted">y ' + (bajos.length - 4) + ' más</div>' : '');
+      return h + '<div class="row inv-w-btn"><button class="btn btn-sm" data-ir="inventario">Ver inventario</button></div></div>';
     },
-    bind: function (root) {
-      Array.prototype.forEach.call(root.querySelectorAll('[data-ir="inventario"]'), function (b) { b.addEventListener('click', function () { irA('inventario', bajoTab()); }); });
-    }
+    bind: function (root) { irInv(root, modoVista() === 'cocina' ? 'pedidos' : null); }
   });
-  function bajoTab() { return { tab: 'pedidos' }; }
+
+  if (typeof registrarWidget === 'function') registrarWidget('lav_hoy', {
+    orden: 20,
+    visible: function (u) { return !!u && u.rol !== 'huesped' && areasDe(u).some(function (a) { return a === 'lavanderia' || a === 'admin'; }); },
+    render: function () {
+      var f = hoy();
+      var sal = L(D().reservas).filter(function (r) { return r.checkout === f && r.estado !== 'cancelada'; });
+      var un = sal.map(function (r) { var u = typeof unidadPorId === 'function' ? unidadPorId(r.unidadId) : null; return u ? u.nombre : r.unidadId; }).filter(Boolean);
+      var bajos = inv().filter(function (i) { return (i.categoria === 'ropa_cama' || i.categoria === 'toallas') && bajoMin(i); });
+      var peds = L(D().cachos).filter(function (c) { return c.area === 'lavanderia' && c.estado !== 'hecho'; });
+      var h = '<div class="card"><div class="card-head"><h3>🧺 Hoy en lavandería</h3></div>' +
+        '<div class="inv-w-l"><b>' + sal.length + '</b> salida' + (sal.length === 1 ? '' : 's') + (un.length ? ' → cambiar sábanas en: <b>' + esc(un.join(', ')) + '</b>' : '') + '</div>';
+      if (bajos.length) h += '<div class="inv-w-l">Poco stock: ' + bajos.slice(0, 3).map(function (i) { return esc(i.nombre); }).join(', ') + (bajos.length > 3 ? '…' : '') + '</div>';
+      if (peds.length) h += '<div class="inv-w-l">Pedidos pendientes: ' + peds.slice(0, 3).map(function (c) { return esc(c.titulo); }).join(' · ') + '</div>';
+      return h + '<div class="row inv-w-btn"><button class="btn btn-sm" data-ir="inventario">Ver ropa blanca</button></div></div>';
+    },
+    bind: function (root) { irInv(root); }
+  });
 })();

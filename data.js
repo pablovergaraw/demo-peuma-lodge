@@ -107,6 +107,7 @@ semilla('amenidades', () => {
     a('sauna', 'Sauna', '🧖', 6, 60, '10:00', '23:00', 0, { area: 'mantencion', minutosAntes: 60, texto: 'Encender el sauna' }),
     a('tinaja1', 'Tinaja 1', '♨️', 6, 90, '10:00', '23:00', 25000, { area: 'mantencion', minutosAntes: 120, texto: 'Encender fuego de la tinaja 1' }),
     a('tinaja2', 'Tinaja 2', '♨️', 6, 90, '10:00', '23:00', 25000, { area: 'mantencion', minutosAntes: 120, texto: 'Encender fuego de la tinaja 2' }),
+    a('hottub', 'Hot tub (cuba)', '♨️', 6, 90, '10:00', '23:00', 25000, { area: 'mantencion', minutosAntes: 90, texto: 'Encender el hot tub' }),
     a('quincho', 'Quincho', '🔥', 10, 180, '12:00', '23:00', 35000, { area: 'mantencion', minutosAntes: 90, texto: 'Preparar quincho y leña' }),
     a('masajes', 'Masajes', '💆', 1, 60, '10:00', '20:00', 45000, { area: 'recepcion', minutosAntes: 30, texto: 'Preparar sala de masajes' }),
     a('kayak', 'Kayak', '🛶', 6, 120, '09:00', '17:00', 25000),
@@ -124,6 +125,8 @@ semilla('inscripciones', () => {
   return [
     i('tinaja1', 0, '20:00', 'r1', 4, 'confirmada', 'recepcion'),
     i('tinaja2', 0, '21:00', 'r2', 2, 'confirmada', 'huesped'),
+    i('hottub', 0, '18:30', 'r3', 2, 'confirmada', 'recepcion'),
+    i('hottub', 0, '21:30', 'r1', 3, 'confirmada', 'huesped'),
     i('sauna', 0, '19:00', 'r3', 2, 'confirmada', 'recepcion', 'Luna de miel'),
     i('masajes', 0, '16:30', 'r10', 1, 'confirmada', 'huesped', 'Descontracturante'),
     i('kayak', 0, '11:00', 'r10', 1, 'confirmada', 'recepcion'),
