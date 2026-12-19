@@ -147,11 +147,9 @@ W.calcTotal = (unidad, noches, pax, plan) => {
   const pp = plan === 'pension_completa' ? 32000 : plan === 'media_pension' ? 20000 : 0;
   return noches * (base + pp * pax);
 };
-const ocupadasHoy = () => {
-  const set = new Set(); const h = W.hoy();
-  lista('reservas').forEach(r => { if (r.estado === 'cancelada' || r.estado === 'pendiente') return; if ((r.checkin <= h && h < r.checkout) || (r.estado === 'en_casa' && r.checkout === h)) set.add(r.unidadId); });
-  return set.size;
-};
+/* una sola verdad: ocupada = unidad con reserva 'en casa' (coincide con Habitaciones) */
+const ocupadasHoy = () => new Set(lista('reservas').filter(r => r.estado === 'en_casa').map(r => r.unidadId)).size;
+const paxAlojados = () => lista('reservas').filter(r => r.estado === 'en_casa').reduce((n, r) => n + (r.pax || 0), 0);
 
 /* ---------- permisos ---------- */
 W.puede = p => {
@@ -205,7 +203,9 @@ W.notificar = n => {
   W.guardar(); actualizarCampana(); W.emit('db:cambio', { clave: 'notificaciones' });
 };
 W.registrarActividad = (ico, texto) => {
-  (W.DB.actividad = W.DB.actividad || []).unshift({ ico: ico || '•', texto, cuando: ahoraISO() });
+  W.DB.actividad = W.DB.actividad || [];
+  const ult = W.DB.actividad[0]; if (ult && ult.texto === texto && ult.ico === (ico || '•')) return;
+  W.DB.actividad.unshift({ ico: ico || '•', texto, cuando: ahoraISO() });
   W.DB.actividad.length = Math.min(W.DB.actividad.length, 80); W.guardar();
 };
 function misNotifs() {
@@ -246,6 +246,34 @@ W.toast = msg => {
 };
 function confirmar(titulo, texto, label, fn) {
   W.modal({ titulo, html: '<p>' + texto + '</p>', ancho: 420, acciones: [{ label: 'Cancelar' }, { label, clase: 'btn-primary', onClick: () => { fn(); } }] });
+}
+
+/* ---------- ayuda "¿Qué estoy viendo?" ---------- */
+const AYUDA = {
+  inicio: ['Tu resumen del día: quién llega, quién sale y lo que hay que hacer hoy.', 'No hay que preguntar a nadie ni revisar cuadernos: todo lo urgente aparece en una sola pantalla.'],
+  resumen: ['El mes en números: ocupación, ventas, servicios y consultas que respondió la asistente.', 'Sabes cómo va el negocio sin armar planillas a mano.'],
+  reservas: ['Calendario de las 12 unidades con llegadas, salidas y quién está pendiente de pago.', 'Evita dobles reservas y el cuaderno de papel; todo queda en un solo lugar y se ve desde el celular.'],
+  habitaciones: ['Estado de cada habitación y chalet: ocupada, sucia, en limpieza o lista.', 'Limpieza sabe qué preparar primero según quién llega, y recepción sabe cuándo está lista.'],
+  inbox: ['Todos los WhatsApp de huéspedes en un lugar. La asistente responde lo rutinario a cualquier hora, inscribe servicios y avisa a quien corresponda; lo delicado se lo pasa a una persona.', 'Ya no se pierden mensajes a deshora ni consultas sin responder.'],
+  servicios: ['Tinajas, sauna, masajes y excursiones con sus horarios y cupos. Cada inscripción avisa sola a quien debe prepararla.', 'Nadie olvida encender la tinaja ni se cruzan dos grupos en el mismo horario.'],
+  cocina: ['Cuántos comen hoy y mañana, con dietas y alergias, y un menú que no repite platos a la misma persona.', 'Se compra y se cocina lo justo, y nadie recibe dos veces el mismo plato.'],
+  inventario: ['Lo que hay en bodega y lo que está por acabarse, con el pedido listo para el proveedor.', 'Se acabaron los quiebres de stock y las compras de emergencia.'],
+  cachos: ['Los problemas y tareas del lodge: quién los reportó, quién los resuelve y en qué estado van.', 'Los cachos dejan de perderse en conversaciones sueltas y se resuelven más rápido.'],
+  mantencion: ['Calendario de mantención de tinajas, calefacción, vehículos y equipos, con lo que vence pronto.', 'Se previene la falla antes de que pase con huéspedes en casa.'],
+  turnos: ['Los días libres y el refuerzo necesario cada semana, según cuánta gente hay en el lodge.', 'Se arma la semana en minutos y sin discusiones, con más gente cuando hay más huéspedes.'],
+  turnos_mi: ['Tu semana de trabajo: qué días trabajas, en qué área y cuándo es tu día libre.', 'Sabes tu horario sin tener que preguntar.'],
+  equipo: ['Las personas del lodge con su horario, área y contacto directo por WhatsApp.', 'Encontrar y avisar a alguien toma un toque, no una llamada.'],
+  permisos: ['Aquí defines qué ve y qué puede hacer cada persona. Cada uno parte con una plantilla según su cargo.', 'Cada persona ve solo lo suyo, así evitas errores y proteges los datos de los huéspedes.'],
+  h_inicio: ['Tu estadía en un vistazo: tus reservas, el menú de hoy y lo que puedes pedir.', 'Menos viajes a recepción; todo está en tu celular.'],
+  h_servicios: ['Reserva tinaja, sauna, masajes y excursiones desde el celular.', 'Sin esperar a que alguien conteste: reservas cuando quieras.'],
+  h_chat: ['Pregunta lo que necesites en tu idioma; la asistente responde al tiro y avisa al equipo.', 'Atención a cualquier hora, sin esperar.'],
+  h_reportar: ['Cuéntanos si algo no funciona en tu unidad y le llega al equipo.', 'Se arregla más rápido porque nadie tiene que ir a buscar a alguien.'],
+  h_estadia: ['Detalle de tu reserva, tu dieta y la hora de salida.', 'Todo lo de tu estadía en un solo lugar.']
+};
+function mostrarAyuda() {
+  const k = actual.key, v = vistas[k]; if (!v) return;
+  const a = AYUDA[(k === 'turnos' && !W.esAdminU()) ? 'turnos_mi' : k] || ['Esta sección es parte de la plataforma de Peuma Lodge.', 'Ordena el trabajo diario del equipo.'];
+  W.modal({ titulo: '¿Qué estoy viendo?', ancho: 440, html: '<p><b>' + esc(tituloV(v)) + '.</b> ' + esc(a[0]) + '</p><p class="muted"><b>Qué problema resuelve:</b> ' + esc(a[1]) + '</p>', acciones: [{ label: 'Entendido', clase: 'btn-primary' }] });
 }
 
 /* ---------- navegación y render ---------- */
@@ -298,13 +326,14 @@ function shellStaff() {
     '<button class="bn-item" id="bn-mas"><span class="ico">☰</span><span class="bn-t">Más</span></button>';
   qs('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="sb-head">' + logo(72) + '</div><nav>' + nav + '</nav><div class="sb-foot">Demo · datos ficticios<br>Perfil: ' + esc(a.label) + '</div></aside><div class="sb-ov"></div>' +
     '<div class="main-col"><header class="topbar"><button class="icon-btn hamb" id="hamb">☰</button><span class="tb-logo">' + marca(22) + '</span><h1 id="topbar-title"></h1>' +
-    '<button class="icon-btn" id="bell" title="Notificaciones">🔔<span class="ntf-count" id="ntf-count" style="display:none">0</span></button>' +
+    '<button class="icon-btn" id="ayuda" title="¿Qué estoy viendo?" aria-label="¿Qué estoy viendo?"><b>?</b></button><button class="icon-btn" id="bell" title="Notificaciones">🔔<span class="ntf-count" id="ntf-count" style="display:none">0</span></button>' +
     '<button class="avatar" id="avatar" style="background:' + esc(u.color || a.color) + '" title="' + esc(u.nombre) + '">' + esc(u.iniciales || iniciales(u.nombre)) + '</button>' +
     '<div class="dropdown hidden" id="dd"></div></header><main class="content" id="view"></main></div><nav class="bottom-nav">' + bn + '</nav></div>';
   const abrir = () => { qs('.sidebar').classList.toggle('open'); qs('.sb-ov').classList.toggle('open'); };
   qsa('[data-nav]').forEach(b => b.addEventListener('click', () => W.irA(b.dataset.nav)));
   qs('#hamb').addEventListener('click', abrir); qs('#bn-mas').addEventListener('click', abrir);
   qs('.sb-ov').addEventListener('click', () => { qs('.sidebar').classList.remove('open'); qs('.sb-ov').classList.remove('open'); });
+  qs('#ayuda').addEventListener('click', mostrarAyuda);
   qs('#bell').addEventListener('click', e => { e.stopPropagation(); menuNotifs(); });
   qs('#avatar').addEventListener('click', e => { e.stopPropagation(); menuUsuario(); });
   actualizarCampana();
@@ -312,11 +341,11 @@ function shellStaff() {
 function shellHuesped() {
   const u = W.usuario, r = W.reservaPorId(u.reservaId), un = r && W.unidadPorId(r.unidadId);
   const tabs = Object.values(vistas).filter(v => v.huesped && visibleV(v)).sort((a, b) => a.orden - b.orden);
-  qs('#app').innerHTML = '<div class="g-wrap"><div class="g-phone"><header class="g-head"><img src="img/marca.png" alt="" style="height:28px;width:auto"><div class="g-who"><b>Peuma Lodge</b><small>' + esc(u.nombre) + (un ? ' · ' + esc(un.nombre) : '') + '</small></div><button class="icon-btn g-out" id="g-out" title="Cambiar de perfil">⎋</button></header>' +
+  qs('#app').innerHTML = '<div class="g-wrap"><div class="g-phone"><header class="g-head"><img src="img/marca.png" alt="" style="height:28px;width:auto"><div class="g-who"><b>Peuma Lodge</b><small>' + esc(u.nombre) + (un ? ' · ' + esc(un.nombre) : '') + '</small></div><button class="icon-btn g-out" id="g-ayuda" title="¿Qué estoy viendo?" aria-label="¿Qué estoy viendo?"><b>?</b></button><button class="icon-btn g-out" id="g-out" title="Cambiar de perfil">⎋</button></header>' +
     '<main class="g-body" id="view"></main>' +
     (tabs.length ? '<nav class="g-tabs">' + tabs.map(v => '<button data-nav="' + esc(v.key) + '"><span>' + v.ico + '</span>' + esc(v.titulo) + '</button>').join('') + '</nav>' : '') +
     '</div></div>';
-  qs('#g-out').addEventListener('click', verLogin);
+  qs('#g-out').addEventListener('click', verLogin); qs('#g-ayuda').addEventListener('click', mostrarAyuda);
   qsa('[data-nav]').forEach(b => b.addEventListener('click', () => W.irA(b.dataset.nav)));
   if (!tabs.length) qs('#view').innerHTML = '<div class="empty">🌲 El portal del huésped se está preparando…</div>';
 }
@@ -339,7 +368,7 @@ function menuUsuario() {
   d.innerHTML = '<div class="dropdown-head">' + esc(u.nombre) + '<br><small class="muted">' + esc(a.label || '') + (u.tipo === 'practicante' ? ' · Practicante' : '') + '</small></div>' +
     '<button class="menu-item" id="m-cambiar"><b>Cambiar de perfil</b><small>Volver a la pantalla de entrada</small></button>' +
     '<button class="menu-item" id="m-reset"><b>Reiniciar demo</b><small>Restaura los datos de ejemplo</small></button>' +
-    '<div class="menu-item dd-pov"><b>Cambiar POV</b>' + povHtml() + '</div>';
+    '<div class="menu-item dd-pov"><b>Ver como</b>' + povHtml() + '</div>';
   const ps = qs('.dd-pov select', d); if (ps) ps.addEventListener('change', povCambiar);
   d.classList.remove('hidden'); d.onclick = e => e.stopPropagation();
   qs('#m-cambiar').addEventListener('click', verLogin);
@@ -390,7 +419,9 @@ function verLogin() {
   cerrarMenus(); W.cerrarModal(); localStorage.removeItem(LS_SES); W.usuario = null; document.body.classList.remove('modo-huesped');
   const sw = qs('#pov'); if (sw) sw.remove();
   const ec = enCasa(); const def = ec.find(x => x.g.id === 'g1') || ec[0];
-  qs('#app').innerHTML = '<div class="login"><div class="login-head">' + logo(110) + '<p class="login-sub">Elige tu perfil para entrar</p></div>' +
+  qs('#app').innerHTML = '<div class="login"><div class="login-head">' + logo(96) + '</div>' +
+    '<div class="bienvenida"><div><small>Hoy</small><p>Mensajes de WhatsApp a deshora, cachos que se olvidan, platos que se repiten, turnos a mano.</p></div><div><small>Con Peuma</small><p>Una asistente que responde y reserva 24/7 en 3 idiomas, y cada persona del equipo ve solo lo suyo en el celular.</p></div><div><small>Resultado</small><p>Menos horas perdidas, más tinajas vendidas y huéspedes más contentos.</p></div></div>' +
+    '<p class="login-sub">Elige un perfil para ver la plataforma con sus ojos</p>' +
     '<div class="login-grid">' + PERFILES.map(p => {
       const s = W.staffPorId(p.id) || {}, a = W.AREAS[s.area] || {};
       return '<div class="perfil" role="button" tabindex="0" data-staff="' + p.id + '"><div class="avatar-sm" style="background:' + esc(s.color || a.color) + '">' + esc(s.iniciales || iniciales(s.nombre)) + '</div><div><b>' + esc(s.nombre || p.t) + '</b><span class="rol-tag">' + esc(p.t) + '</span><small>' + esc(p.d) + '</small></div></div>';
@@ -407,7 +438,7 @@ function verLogin() {
 function povHtml() {
   const cur = W.usuario.rol === 'huesped' ? 'g:' + W.usuario.huespedId + '|' + W.usuario.reservaId : 's:' + W.usuario.id;
   return '<select>' + '<optgroup label="Staff">' + PERFILES.map(p => { const s = W.staffPorId(p.id) || {}; return '<option value="s:' + p.id + '"' + (cur === 's:' + p.id ? ' selected' : '') + '>' + esc(p.t + ' · ' + (s.nombre || '')) + '</option>'; }).join('') + '</optgroup>' +
-    '<optgroup label="Huéspedes en casa">' + enCasa().map(x => '<option value="g:' + x.g.id + '|' + x.r.id + '"' + (cur === 'g:' + x.g.id + '|' + x.r.id ? ' selected' : '') + '>Huésped · ' + esc(x.g.nombre) + '</option>').join('') + '</optgroup></select>';
+    '<optgroup label="Huéspedes de hoy">' + enCasa().map(x => '<option value="g:' + x.g.id + '|' + x.r.id + '"' + (cur === 'g:' + x.g.id + '|' + x.r.id ? ' selected' : '') + '>Huésped · ' + esc(x.g.nombre) + '</option>').join('') + '</optgroup></select>';
 }
 function povCambiar(e) {
   const v = e.target.value; W.cerrarModal();
@@ -416,7 +447,7 @@ function povCambiar(e) {
 function povSwitcher() {
   let sw = qs('#pov'); if (sw) sw.remove();
   sw = document.createElement('div'); sw.id = 'pov'; sw.className = 'pov';
-  sw.innerHTML = '<label>Cambiar POV</label>' + povHtml();
+  sw.innerHTML = '<label>Ver como</label>' + povHtml();
   document.body.appendChild(sw);
   qs('select', sw).addEventListener('change', povCambiar);
 }
@@ -430,11 +461,11 @@ W.registrarVista('inicio', {
     const saludo = hr < 12 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches';
     const R = lista('reservas').filter(r => r.estado !== 'cancelada');
     const llegan = R.filter(r => r.checkin === h), salen = R.filter(r => r.checkout === h && r.estado === 'en_casa');
-    const occ = ocupadasHoy(), pax = W.paxEnCasa(h);
+    const occ = ocupadasHoy(), pax = paxAlojados();
     let kp = '', cols = 4, feedOk = false;
     if (adm) { feedOk = true; kp = kpi(pax, 'Pax en casa hoy', llegan.reduce((s, r) => s + r.pax, 0) + ' llegan hoy') + kpi(llegan.length, 'Llegadas hoy', 'check-in 15:30–22:00') + kpi(salen.length, 'Salidas hoy', 'check-out hasta 11:00') + kpi(Math.round(occ / 12 * 100) + '%', 'Ocupación', occ + ' de 12 unidades'); }
     else if (roles.includes('recepcion')) { feedOk = true; cols = 3; kp = kpi(llegan.length, 'Llegadas', 'hoy') + kpi(salen.length, 'Salidas', 'hoy') + kpi(pax, 'En casa', 'personas'); }
-    else if (roles.includes('cocina')) { const c = W.comensales(h); kp = kpi(c.desayuno, 'Desayunos', 'hoy') + kpi(c.almuerzo, 'Almuerzos', 'hoy') + kpi(c.cena, 'Cenas', 'hoy') + kpi(Object.values(c.dietas).reduce((a, b) => a + b, 0), 'Dietas', Object.keys(c.dietas).join(', ') || 'ninguna'); }
+    else if (roles.includes('cocina')) { const c = W.comensales(h); kp = kpi(c.desayuno, 'Desayunos', 'hoy') + kpi(c.almuerzo, 'Almuerzos', 'hoy') + kpi(c.cena, 'Cenas', 'hoy') + kpi(Object.values(c.dietas).reduce((a, b) => a + b, 0), 'Dietas', Object.keys(c.dietas).map(k => ({ celiaco: 'celíaco', sin_lactosa: 'sin lactosa' }[k] || k)).join(', ') || 'ninguna'); }
     const ws = Object.values(widgets).filter(w => { try { return adm ? (!w.visible || w.visible(u)) : (w.key !== 'turnos' && !!perfilDe(w.key)); } catch (e) { return false; } }).sort((a, b) => adm ? a.orden - b.orden : perfilDe(a.key).orden - perfilDe(b.key).orden);
     const feed = feedOk ? lista('actividad').slice(0, adm ? 10 : 5) : [];
     const sub = adm ? W.fmtFecha(h, 'larga') + ' · ' + ((W.AREAS[u.area] || {}).label || '') : W.fmtFecha(h, 'larga');
@@ -647,20 +678,43 @@ function instruccion(id) {
 }
 
 /* ---------- Vista: PERMISOS ---------- */
+let permDetalle = false;
+const FRASES_PERM = [['reservas_gestionar', 'gestiona reservas'], ['reservas_ver', 've reservas'], ['inbox_huespedes', 'atiende mensajes de huéspedes'], ['servicios_gestionar', 'inscribe servicios'], ['aseo_gestionar', 'organiza el aseo'], ['cocina', 'maneja la cocina'], ['inventario_alimentos', 've el inventario de alimentos'], ['inventario_general', 've el inventario general'], ['pedidos_proveedores', 'arma pedidos'], ['mantencion_gestionar', 'registra mantenciones'], ['mantencion_ver', 've la mantención'], ['cachos_gestionar', 'asigna cachos'], ['turnos_gestionar', 'arma turnos'], ['turnos_ver', 've turnos']];
+function plantillaDe(s) {
+  if (s.tipo === 'admin') return 'admin';
+  const mias = Object.keys(s.permisos || {}).filter(k => s.permisos[k]).sort().join(',');
+  return Object.keys(W.PLANTILLAS_PERMISOS).find(k => k !== 'admin' && (W.PLANTILLAS_PERMISOS[k].lista || []).slice().sort().join(',') === mias) || null;
+}
+function resumenPerm(s) {
+  if (s.tipo === 'admin') return 'Puede ver y hacer todo.';
+  const p = s.permisos || {}, fr = [];
+  FRASES_PERM.forEach(([k, t]) => { if (p[k] && !(k === 'reservas_ver' && p.reservas_gestionar) && !(k === 'mantencion_ver' && p.mantencion_gestionar) && !(k === 'turnos_ver' && p.turnos_gestionar)) fr.push(t); });
+  const l = fr.slice(0, 4).join(', ');
+  return l ? l.charAt(0).toUpperCase() + l.slice(1) + '.' : 'Solo ve su horario.';
+}
 W.registrarVista('permisos', {
   titulo: 'Permisos', ico: '🔐', orden: 10, grupo: 'Ajustes', visible: () => W.puede('permisos_admin'),
   render() {
     const gs = []; W.PERMISOS.forEach(p => { let g = gs.find(x => x.n === p.g); if (!g) gs.push(g = { n: p.g, c: 0 }); g.c++; });
-    return '<div class="view-head"><div class="vh-txt"><h2>Permisos del equipo</h2><p>Aquí se decide qué miembro del staff tiene poder sobre qué cosa.</p></div></div><div class="card perm-card"><table class="table perm"><thead><tr><th rowspan="2" class="sticky-c">Persona</th>' + gs.map(g => '<th colspan="' + g.c + '" class="grp">' + esc(g.n) + '</th>').join('') + '</tr><tr>' +
+    const tarjetas = '<div class="grid-3">' + lista('staff').map(s => {
+      const a = W.AREAS[s.area] || {}, adm = s.tipo === 'admin', pl = plantillaDe(s);
+      return '<div class="card"><div class="row"><div class="avatar-sm" style="background:' + esc(s.color) + '">' + esc(s.iniciales) + '</div><div><b>' + esc(s.nombre) + '</b><br><small class="muted">' + esc(a.label) + (s.tipo === 'practicante' ? ' · practicante' : '') + '</small></div></div>' +
+        '<p style="margin:10px 0 6px"><small class="muted">Plantilla</small><br>' + (adm ? '<span class="chip">🔒 Administración</span>' : '<select data-plant="' + s.id + '">' + (pl ? '' : '<option value="" selected>Personalizado</option>') + Object.keys(W.PLANTILLAS_PERMISOS).filter(k => k !== 'admin').map(k => '<option value="' + k + '"' + (pl === k ? ' selected' : '') + '>' + esc(W.PLANTILLAS_PERMISOS[k].label) + '</option>').join('') + '</select>') + '</p>' +
+        '<small class="muted">' + esc(resumenPerm(s)) + '</small></div>';
+    }).join('') + '</div>';
+    const tabla = '<div class="card perm-card"><table class="table perm"><thead><tr><th rowspan="2" class="sticky-c">Persona</th>' + gs.map(g => '<th colspan="' + g.c + '" class="grp">' + esc(g.n) + '</th>').join('') + '</tr><tr>' +
       W.PERMISOS.map(p => '<th title="' + esc(p.d) + '" class="pl"><span>' + esc(p.l) + '</span></th>').join('') + '</tr></thead><tbody>' +
       lista('staff').map(s => {
         const adm = s.tipo === 'admin', a = W.AREAS[s.area] || {};
-        return '<tr><td class="sticky-c"><div class="row"><div class="avatar-sm" style="background:' + esc(s.color) + '">' + esc(s.iniciales) + '</div><div><b>' + esc(s.nombre) + '</b><br><small class="muted">' + esc(a.label) + (s.tipo === 'practicante' ? ' · practicante' : '') + '</small></div></div>' +
-          (adm ? '<small class="muted">🔒 Admin: todos los permisos</small>' : '<select data-plant="' + s.id + '"><option value="">Aplicar plantilla…</option>' + Object.keys(W.PLANTILLAS_PERMISOS).filter(k => k !== 'admin').map(k => '<option value="' + k + '">Plantilla ' + esc(W.PLANTILLAS_PERMISOS[k].label) + '</option>').join('') + '</select>') + '</td>' +
+        return '<tr><td class="sticky-c"><div class="row"><div class="avatar-sm" style="background:' + esc(s.color) + '">' + esc(s.iniciales) + '</div><div><b>' + esc(s.nombre) + '</b><br><small class="muted">' + esc(a.label) + (s.tipo === 'practicante' ? ' · practicante' : '') + '</small></div></div>' + (adm ? '<small class="muted">🔒 Admin: todos los permisos</small>' : '') + '</td>' +
           W.PERMISOS.map(p => '<td class="pc"><input type="checkbox" title="' + esc(p.d) + '" data-s="' + s.id + '" data-p="' + p.k + '"' + (adm || (s.permisos || {})[p.k] ? ' checked' : '') + (adm ? ' disabled' : '') + '></td>').join('') + '</tr>';
-      }).join('') + '</tbody></table></div><p class="nota-demo">💡 Pasa el mouse sobre cada columna para ver qué permite. Luego usa "Cambiar POV" (abajo a la izquierda) para entrar con ese perfil y ver el efecto.</p>';
+      }).join('') + '</tbody></table></div>';
+    return '<div class="view-head"><div class="vh-txt"><h2>Permisos del equipo</h2><p>Cada persona parte con una plantilla según su cargo.</p></div><div class="vh-actions"><button class="btn btn-ghost" id="perm-det">' + (permDetalle ? 'Ocultar detalle' : 'Ver detalle') + '</button></div></div>' + tarjetas +
+      (permDetalle ? '<h3 style="margin:18px 0 8px">Detalle permiso por permiso</h3>' + tabla : '') +
+      '<p class="nota-demo">💡 Usa "Ver como" para entrar con ese perfil y ver el efecto.</p>';
   },
   bind(root) {
+    const pd = qs('#perm-det', root); if (pd) pd.addEventListener('click', () => { permDetalle = !permDetalle; render(); });
     qsa('input[data-s]', root).forEach(c => c.addEventListener('change', () => {
       const s = W.staffPorId(c.dataset.s); s.permisos = s.permisos || {}; s.permisos[c.dataset.p] = c.checked; W.guardar();
       W.toast('Cambios aplicados: entra con ese perfil para verlo');

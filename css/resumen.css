@@ -1,0 +1,42 @@
+/* Peuma Lodge · Resumen del mes */
+.rs-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.rs-kpi { position: relative; }
+.rs-kpi .kpi-num { font-size: 36px; margin-top: 6px; }
+.rs-ico { font-size: 22px; }
+.rs-evitado .rs-ev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rs-ev-grid > div { background: var(--crema); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.rs-ev-grid b { font-family: var(--serif); font-size: 28px; color: var(--bosque); line-height: 1; }
+.rs-ev-grid span { font-size: 13px; color: var(--text); }
+.rs-tabs { display: flex; gap: 6px; }
+.rs-tabs .btn { min-height: 40px; }
+.rs-bars { display: flex; align-items: flex-end; gap: 10px; height: 180px; margin-top: 10px; }
+.rs-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.rs-bar-col { flex: 1; width: 100%; display: flex; align-items: flex-end; background: var(--crema); border-radius: 8px 8px 0 0; }
+.rs-bar-col i { display: block; width: 100%; background: var(--turq); border-radius: 8px 8px 0 0; }
+.rs-bar-n { font-weight: 700; font-size: 13px; color: var(--bosque); }
+.rs-bar-l { font-size: 11px; color: var(--muted); }
+.rs-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rs-fila .muted { font-size: 12px; font-weight: 400; }
+.rs-total { border-bottom: 0; border-top: 2px solid var(--bosque); margin-top: 4px; color: var(--bosque); }
+.rs-balance { background: var(--bosque); color: #fff; border-radius: var(--r); padding: 22px 20px; margin: 16px 0; box-shadow: var(--sh); }
+.rs-bal-t { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; opacity: .85; }
+.rs-bal-n { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.2; margin: 8px 0; }
+.rs-bal-d { font-size: 14px; opacity: .92; }
+.rs-plan { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.35); font-size: 15px; }
+.rs-como summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--bosque); }
+.rs-como ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.rs-mini p { margin: 0 0 8px; }
+.rs-mini .btn { min-height: 40px; }
+@media (min-width: 700px) {
+  .rs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-evitado .rs-ev-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 1100px) {
+  .rs-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rs-bal-n { font-size: 32px; }
+}
+@media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 699px) {
+  .rs-kpi .kpi-num { font-size: 28px; }
+  .rs-kpi .kpi-label, .rs-kpi .kpi-sub { font-size: 12.5px; }
+}

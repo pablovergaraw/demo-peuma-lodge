@@ -3,6 +3,8 @@
 'use strict';
 const d = n => addDias(hoy(), n);
 const tel = (a, b) => '+56 9 ' + a + ' ' + b;
+/* hora estimada de llegada: siempre posterior a la hora actual (media hora redonda) */
+const eta = min => { const n = new Date(); let t = Math.ceil((n.getHours() * 60 + n.getMinutes() + min) / 30) * 30; t = Math.min(t, 23 * 60 + 30); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 const iso = min => new Date(Date.now() - min * 60000).toISOString();
 
 semilla('lodge', () => ({
@@ -68,7 +70,11 @@ semilla('huespedes', () => {
     g('g13', 'Pamela Soto', tel('5094', '7718'), 'Chile', 'es', null, 'Consultó por WhatsApp; pide cuna.'),
     g('g14', 'Julián Acosta', tel('6481', '3359'), 'Argentina', 'es', null, 'Consultó por WhatsApp.'),
     g('g15', 'Hannah Müller', tel('4017', '6602'), 'Suiza', 'en', null, ''),
-    g('g16', 'Felipe Araya', tel('7336', '9014'), 'Chile', 'es', null, '')
+    g('g16', 'Felipe Araya', tel('7336', '9014'), 'Chile', 'es', null, ''),
+    g('g17', 'Sebastián Valdés', tel('9921', '4408'), 'Chile', 'es', null, 'Organiza el grupo de pesca.'),
+    g('g18', 'Carlos Rojas', tel('8830', '1127'), 'Chile', 'es', 'vegetariano', ''),
+    g('g19', 'Elena Navarro', tel('7765', '3092'), 'Argentina', 'es', null, ''),
+    g('g20', 'Pablo Hidalgo', tel('6642', '8815'), 'Chile', 'es', null, '')
   ];
 });
 
@@ -81,16 +87,16 @@ semilla('reservas', () => {
       pagado: Math.round(total * pagPct / 1000) * 1000, dietas: dietas || {}, omitidas: [], extras: [], notas: '', lateCheckout: false
     }, extra || {});
   };
-  return [
+  const base = [
     r('r1', 'ch1', 'g1', 'Familia Contreras', 6, -2, 4, 'directo', 'en_casa', 'pension_completa', 0.5, { celiaco: 1 }, { notas: 'Estadía de 6 noches. Cumpleaños de la hija el sábado: preparar torta sin gluten.' }),
     r('r2', 'ch2', 'g2', 'Walker / Johnson', 2, -1, 3, 'booking', 'en_casa', 'media_pension', 1, {}, { notas: 'Rafting reservado con operador externo.' }),
-    r('r3', 'h1', 'g3', 'Fernández / Gómez', 2, -3, 1, 'whatsapp', 'en_casa', 'desayuno', 1, {}, { notas: 'Luna de miel: pétalos y espumante.' }),
+    r('r3', 'h1', 'g3', 'Fernández / Gómez', 2, -3, 1, 'whatsapp', 'en_casa', 'media_pension', 1, {}, { notas: 'Luna de miel: pétalos y espumante.' }),
     r('r4', 'h2', 'g4', 'Souza / Lima', 2, 1, 3, 'booking', 'confirmada', 'media_pension', 0.3),
     r('r5', 'h3', 'g5', 'Ibarra / Muñoz', 2, -2, 0, 'whatsapp', 'en_casa', 'media_pension', 1, { vegetariano: 1 }, { lateCheckout: true, notas: 'Salen hoy, late checkout hasta las 13:00.' }),
     r('r6', 'h4', 'g6', 'Neumann / Fischer', 2, -4, 0, 'agencia', 'en_casa', 'desayuno', 1),
-    r('r7', 'h5', 'g7', 'Herrera / Díaz', 2, 0, 3, 'booking', 'confirmada', 'desayuno', 0.3, { vegetariano: 2 }, { horaLlegada: '17:00' }),
-    r('r8', 'ch3', 'g8', 'Amigos Lagos', 4, 0, 4, 'whatsapp', 'confirmada', 'pension_completa', 0.4, { sin_lactosa: 1 }, { horaLlegada: '16:00', notas: 'Pesca con mosca guiada mañana temprano; pedir lunch box.' }),
-    r('r9', 'h6', 'g9', 'Laurent', 2, 0, 2, 'directo', 'confirmada', 'media_pension', 0.5, {}, { horaLlegada: '20:30' }),
+    r('r7', 'h5', 'g7', 'Herrera / Díaz', 2, 0, 3, 'booking', 'confirmada', 'desayuno', 0.3, { vegetariano: 2 }, { horaLlegada: eta(90) }),
+    r('r8', 'ch3', 'g8', 'Amigos Lagos', 4, 0, 4, 'whatsapp', 'confirmada', 'pension_completa', 0.4, { sin_lactosa: 1 }, { horaLlegada: eta(45), notas: 'Pesca con mosca guiada mañana temprano; pedir lunch box.' }),
+    r('r9', 'h6', 'g9', 'Laurent', 2, 0, 2, 'directo', 'confirmada', 'media_pension', 0.5, {}, { horaLlegada: eta(180) }),
     r('r10', 'h7', 'g10', 'Pereyra', 1, -1, 5, 'airbnb', 'en_casa', 'desayuno', 1, { vegano: 1 }),
     r('r11', 'h8', 'g11', 'Costa', 3, 1, 4, 'booking', 'confirmada', 'media_pension', 0.3),
     r('r12', 'h9', 'g12', 'Bravo / Reyes', 2, 2, 6, 'directo', 'confirmada', 'pension_completa', 0.5),
@@ -99,7 +105,29 @@ semilla('reservas', () => {
     r('r15', 'h8', 'g15', 'Müller', 2, -6, -3, 'booking', 'finalizada', 'media_pension', 1),
     r('r16', 'ch3', 'g16', 'Araya', 4, -5, -1, 'directo', 'finalizada', 'pension_completa', 1)
   ];
+  return base.concat(futuras(base, r));
 });
+
+/* Reservas futuras coherentes con los dias especiales de Turnos (grupo de pesca a +10 dias y Navidad) */
+function futuras(base, r) {
+  const out = [], todas = () => base.concat(out), ordenadas = DB.unidades.slice().sort((a, b) => a.cap - b.cap);
+  const libre = (u, ci, co) => !todas().some(x => x.unidadId === u.id && x.estado !== 'cancelada' && ci < x.checkout && x.checkin < co);
+  const poner = (id, hu, nombre, pax, ci, co, canal, plan, dietas, notas) => {
+    const u = ordenadas.find(x => x.cap >= pax && libre(x, d(ci), d(co)));
+    if (u) out.push(r(id, u.id, hu, nombre, pax, ci, co, canal, 'confirmada', plan, 0.4, dietas, { notas: notas || '' }));
+  };
+  // Grupo de pesca (12 pax) el dia +10: tres unidades a nombre del organizador
+  poner('r17', 'g17', 'Pesca Valdés (grupo)', 6, 10, 13, 'directo', 'pension_completa', {}, 'Grupo de pesca de 12 personas en total (3 unidades). Lunch box cada mañana.');
+  poner('r18', 'g17', 'Pesca Valdés (grupo)', 4, 10, 13, 'directo', 'pension_completa', {}, 'Parte del grupo de pesca de 12 personas.');
+  poner('r19', 'g17', 'Pesca Valdés (grupo)', 2, 10, 13, 'directo', 'pension_completa', { sin_lactosa: 1 }, 'Parte del grupo de pesca de 12 personas.');
+  // Navidad: misma fecha que el dia especial de Turnos (25 de diciembre, o el proximo)
+  const hoyF = hoy(), y = new Date().getFullYear(), nav = (y + '-12-25') < hoyF ? (y + 1) + '-12-25' : y + '-12-25';
+  const n = Math.max(2, diasEntre(hoyF, nav));
+  poner('r20', 'g18', 'Familia Rojas', 3, n - 1, n + 3, 'whatsapp', 'pension_completa', { vegetariano: 1 }, 'Cena de Navidad con la familia.');
+  poner('r21', 'g19', 'Navarro / Silva', 2, n - 1, n + 2, 'booking', 'media_pension', {}, '');
+  poner('r22', 'g20', 'Familia Hidalgo', 3, n - 2, n + 2, 'directo', 'pension_completa', {}, 'Piden cena de Navidad y tinaja el 25.');
+  return out;
+}
 
 semilla('amenidades', () => {
   const a = (id, nombre, emoji, cap, bloqueMin, desde, hasta, precio, prep) => ({ id, nombre, emoji, cap, bloqueMin, desde, hasta, precio, prep: prep || null });
@@ -123,19 +151,19 @@ semilla('amenidades', () => {
 semilla('inscripciones', () => {
   const i = (am, dia, hora, rid, pax, estado, origen, nota) => ({ id: uid('i'), amenidadId: am, fecha: d(dia), hora, reservaId: rid, pax, estado, origen, nota: nota || '' });
   return [
-    i('tinaja1', 0, '20:00', 'r1', 4, 'confirmada', 'recepcion'),
-    i('tinaja2', 0, '21:00', 'r2', 2, 'confirmada', 'huesped'),
-    i('hottub', 0, '18:30', 'r3', 2, 'confirmada', 'recepcion'),
-    i('hottub', 0, '21:30', 'r1', 3, 'confirmada', 'huesped'),
+    i('tinaja1', 0, '20:30', 'r1', 4, 'confirmada', 'recepcion'),
+    i('tinaja2', 0, '22:00', 'r2', 2, 'confirmada', 'huesped'),
+    i('hottub', 0, '17:30', 'r3', 2, 'confirmada', 'recepcion'),
+    i('hottub', 0, '22:00', 'r1', 3, 'confirmada', 'huesped'),
     i('sauna', 0, '19:00', 'r3', 2, 'confirmada', 'recepcion', 'Luna de miel'),
-    i('masajes', 0, '16:30', 'r10', 1, 'confirmada', 'huesped', 'Descontracturante'),
+    i('masajes', 0, '16:00', 'r10', 1, 'confirmada', 'huesped', 'Descontracturante'),
     i('kayak', 0, '11:00', 'r10', 1, 'confirmada', 'recepcion'),
-    i('pesca', 1, '08:00', 'r8', 4, 'confirmada', 'recepcion', 'Pedir lunch box'),
-    i('lunch_box', 1, '07:30', 'r8', 4, 'confirmada', 'recepcion'),
-    i('rafting', 1, '09:30', 'r2', 2, 'confirmada', 'huesped'),
+    i('pesca', 1, '07:00', 'r8', 4, 'confirmada', 'recepcion', 'Pedir lunch box'),
+    i('lunch_box', 1, '07:00', 'r8', 4, 'confirmada', 'recepcion'),
+    i('rafting', 1, '09:00', 'r2', 2, 'confirmada', 'huesped'),
     i('cabalgata', 1, '15:00', 'r1', 3, 'confirmada', 'ia', 'Pedido por el asistente IA'),
-    i('trekking', 1, '10:00', 'r3', 2, 'pendiente', 'ia', 'Espera confirmación de guía'),
-    i('quincho', 1, '20:30', 'r1', 6, 'pendiente', 'huesped', 'Celebración cumpleaños')
+    i('trekking', 1, '08:00', 'r3', 2, 'pendiente', 'ia', 'Espera confirmación de guía'),
+    i('quincho', 1, '21:00', 'r1', 6, 'pendiente', 'huesped', 'Celebración cumpleaños')
   ];
 });
 
@@ -150,9 +178,9 @@ semilla('proveedores', () => [
 
 semilla('notificaciones', () => [
   { id: uid('n'), para: 'admin', texto: 'Dos reservas por WhatsApp esperan confirmación de abono', ico: '💬', vista: 'reservas', cuando: iso(25), leida: false },
-  { id: uid('n'), para: 'recepcion', texto: 'Llegan 3 grupos hoy: Habitación 5 a las 17:00, Chalet 3 a las 16:00', ico: '🛬', vista: 'reservas', cuando: iso(60), leida: false },
-  { id: uid('n'), para: 'limpieza', texto: 'Habitación 5 está sucia y llegan hoy a las 17:00: prioridad', ico: '🧹', vista: 'habitaciones', cuando: iso(45), leida: false },
-  { id: uid('n'), para: 'mantencion', texto: 'Encender tinaja 1 antes de las 18:00 (Familia Contreras, 20:00)', ico: '♨️', cuando: iso(90), leida: false },
+  { id: uid('n'), para: 'recepcion', texto: 'Llegan 3 grupos hoy: Chalet 3 a las ' + eta(45) + ', Habitación 5 a las ' + eta(90) + ', Habitación 6 a las ' + eta(180), ico: '🛬', vista: 'reservas', cuando: iso(60), leida: false },
+  { id: uid('n'), para: 'limpieza', texto: 'Habitación 5 está sucia y llegan hoy a las ' + eta(90) + ': prioridad', ico: '🧹', vista: 'habitaciones', cuando: iso(45), leida: false },
+  { id: uid('n'), para: 'mantencion', texto: 'Encender tinaja 1 antes de las 18:30 (Familia Contreras, 20:30)', ico: '♨️', cuando: iso(90), leida: false },
   { id: uid('n'), para: 'cocina', texto: 'Hoy hay 1 celíaco, 1 vegetariano y 1 vegano en casa', ico: '🥗', cuando: iso(120), leida: false },
   { id: uid('n'), para: 'todos', texto: 'Recordatorio: reunión de equipo el lunes a las 09:00', ico: '📣', cuando: iso(600), leida: true }
 ]);
@@ -162,7 +190,7 @@ semilla('actividad', () => [
   { ico: '✅', texto: 'Chalet 3 en limpieza (Yaritza)', cuando: iso(40) },
   { ico: '💬', texto: 'Nueva consulta por WhatsApp: Familia Soto (4 pax, próxima semana)', cuando: iso(180) },
   { ico: '🛫', texto: 'Check-out: Araya dejó Chalet 3', cuando: iso(1500) },
-  { ico: '♨️', texto: 'Inscripción: Tinaja 1 hoy 20:00 (Familia Contreras)', cuando: iso(300) },
+  { ico: '♨️', texto: 'Inscripción: Tinaja 1 hoy 20:30 (Familia Contreras)', cuando: iso(300) },
   { ico: '📦', texto: 'Llegó pedido de verduras (Don Elías)', cuando: iso(1700) }
 ]);
 

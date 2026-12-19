@@ -44,6 +44,11 @@
     var d = new Date(f + 'T12:00:00').getDay(); d = (d + 6) % 7;
     return s.diaLibre === d;
   }
+  /* Persona de planta del área que hoy no está libre (para sugerir asignación) */
+  function deTurno(area) {
+    var l = staffLista().filter(function (s) { return s.tipo === 'planta' && s.area === area && !libreHoy(s.id); });
+    return l[0] || null;
+  }
   function avatar(sid) {
     var s = sp(sid); if (!s) return '';
     return '<span class="avatar-sm" title="' + esc(s.nombre) + '" style="background:' + esc(s.color || '#5E5F61') + '">' + esc(s.iniciales || s.nombre.slice(0, 2)) + '</span>';
@@ -73,7 +78,8 @@
     };
     lista().unshift(c);
     guardar();
-    notificar({ para: 'admin', texto: 'Nuevo cacho (' + areaInfo(c.area).label + '): ' + c.titulo, ico: '🪓', vista: 'cachos' });
+    var sug = (!asignados.length && c.area === 'mantencion') ? deTurno('mantencion') : null;
+    notificar({ para: 'admin', texto: 'Nuevo cacho (' + areaInfo(c.area).label + '): ' + c.titulo + (sug ? '. Sugerido: ' + sug.nombre.split(' ')[0] + ' (de turno)' : ''), ico: '🪓', vista: 'cachos' });
     asignados.forEach(function (sid) { notificar({ para: sid, texto: 'Te asignaron un cacho: ' + c.titulo, ico: '🪓', vista: 'cachos' }); });
     return c;
   };
@@ -113,13 +119,13 @@
       mk({ t: 'Ampolleta quemada en la Habitación 1', d: 'La del velador izquierdo, el huésped ya la avisó.', area: 'mantencion', tipo: 'reporte', ub: 'Habitación 1', pr: 'baja', est: 'en_revision', as: ['s6'], rep: ['s3'], hrs: 26, ago: 1 }),
       mk({ t: 'Ducha sin presión', d: 'Se queja el huésped: sale un hilito de agua tibia.', area: 'mantencion', tipo: 'reporte', ub: 'Chalet 2', pr: 'urgente', est: 'en_proceso', as: ['s6'], rep: ['g1', 'Huésped · Chalet 2'], hrs: 3, com: [['s6', 'Voy para allá, creo que es el aireador o el filtro.']] }),
       mk({ t: 'Wifi lento en habitaciones del fondo', d: 'Reclamo recurrente en reseñas. Revisar repetidor.', area: 'mantencion', tipo: 'reporte', ub: 'Pasillo habitaciones 7-9', pr: 'media', est: 'pendiente', rep: ['ia', 'Concierge IA'], hrs: 22, ago: 1 }),
-      mk({ t: 'Preparar Habitación 2 para llegada', d: 'Grupo llega hoy 15:30. Falta tender y dejar bienvenida.', area: 'limpieza', ub: 'Habitación 2', pr: 'alta', est: 'asignado', as: ['s2'], ven: 0, rep: ['s1'], hrs: 4, com: [['s2', 'Ok, ayudo apenas termine el check-out de las 11.']] }),
-      mk({ t: 'Lavar platos del turno noche (sábado)', d: 'Hay cena grande y cocina queda corta de manos.', area: 'cocina', ub: 'Cocina', pr: 'media', est: 'asignado', as: ['s6'], ven: 1, rep: ['s4'], hrs: 10 }),
+      mk({ t: 'Preparar Habitación 2 para llegada', d: 'Grupo llega hoy 15:30. Falta tender y dejar bienvenida.', area: 'limpieza', ub: 'Habitación 2', pr: 'alta', est: 'asignado', as: ['s9'], ven: 0, rep: ['s1'], hrs: 4, com: [['s9', 'Ok, la preparo apenas termine el check-out de las 11.']] }),
+      mk({ t: 'Lavar platos del turno noche (sábado)', d: 'Hay cena grande y cocina queda corta de manos.', area: 'cocina', ub: 'Cocina', pr: 'media', est: 'asignado', as: ['s5'], ven: 1, rep: ['s4'], hrs: 10 }),
       mk({ t: 'Apoyo de lavandería con aseo de chalets', d: 'Recepción y lavandería ayudan con el aseo de salida de chalets.', area: 'limpieza', ub: 'Chalets', pr: 'media', est: 'en_proceso', as: ['s7'], ven: 0, rep: ['s8'], hrs: 9 }),
-      mk({ t: 'Encender la tinaja 1 a las 18:00', d: 'Inscripción de hoy 20:00. Encender con 2 h de anticipación.', area: 'mantencion', ub: 'Tinajas', pr: 'alta', est: 'asignado', as: ['s6'], ven: 0, rec: 'diaria', rep: ['ia', 'Concierge IA'], hrs: 7 }),
+      mk({ t: 'Encender la tinaja 1 a las 18:30', d: 'Inscripción de hoy 20:30. Encender con 2 h de anticipación.', area: 'mantencion', ub: 'Tinajas', pr: 'alta', est: 'asignado', as: ['s6'], ven: 0, rec: 'diaria', rep: ['ia', 'Concierge IA'], hrs: 7 }),
       mk({ t: 'Reponer toallas en Chalet 3', d: 'Huésped pidió toallas extra por el Concierge IA.', area: 'lavanderia', ub: 'Chalet 3', pr: 'media', est: 'pendiente', ven: 0, rep: ['ia', 'Concierge IA'], hrs: 2 }),
       mk({ t: 'Revisar extintores del comedor', d: 'Verificar presión y fecha de carga.', area: 'mantencion', ub: 'Comedor', pr: 'baja', est: 'hecho', as: ['s6'], rep: ['s1'], hrs: 70, ago: 3 }),
-      mk({ t: 'Pulir y sellar baranda del puente', d: 'Madera astillada, un huésped se hizo una astilla.', area: 'mantencion', tipo: 'reporte', ub: 'Sendero al río', pr: 'alta', est: 'en_revision', as: ['s6', 's10'], rep: ['g2', 'Huésped · Habitación 4'], hrs: 48, ago: 2 }),
+      mk({ t: 'Pulir y sellar baranda del puente', d: 'Madera astillada, un huésped se hizo una astilla.', area: 'mantencion', tipo: 'reporte', ub: 'Sendero al río', pr: 'alta', est: 'en_revision', as: ['s6', 's11'], rep: ['g2', 'Huésped · Habitación 4'], hrs: 48, ago: 2 }),
       mk({ t: 'Limpiar cámara de frío', d: 'Descongelar y sanitizar. Pasar productos a la otra cámara.', area: 'cocina', ub: 'Cocina', pr: 'media', est: 'pendiente', ven: 3, rec: 'mensual', rep: ['s4'], hrs: 30, ago: 1 }),
       mk({ t: 'Cambiar agua de tinaja 2', d: 'Cambio y limpieza de borde, cada 3 días.', area: 'mantencion', ub: 'Tinajas', pr: 'media', est: 'hecho', as: ['s11'], rec: 'semanal', rep: ['s6'], hrs: 50, ago: 2 }),
       mk({ t: 'Imprimir la carta con nuevos platos', area: 'recepcion', ub: 'Recepción', pr: 'baja', est: 'asignado', as: ['s3'], ven: 2, rep: ['s4'], hrs: 12 }),
@@ -207,9 +213,22 @@
       return true;
     });
   }
+  /* Urgentes arriba (el más nuevo primero); después por fecha de vencimiento (sin fecha al final) y por prioridad */
   function ordenPrio(a, b) {
     var o = { urgente: 0, alta: 1, media: 2, baja: 3 };
-    return (o[a.prioridad] || 2) - (o[b.prioridad] || 2);
+    var ua = a.prioridad === 'urgente', ub = b.prioridad === 'urgente';
+    if (ua !== ub) return ua ? -1 : 1;
+    var L = lista();
+    if (ua && ub) return L.indexOf(a) - L.indexOf(b);
+    var va = a.vence || '9999-12-31', vb = b.vence || '9999-12-31';
+    if (va !== vb) return va < vb ? -1 : 1;
+    var pa = o[a.prioridad] === undefined ? 2 : o[a.prioridad], pb = o[b.prioridad] === undefined ? 2 : o[b.prioridad];
+    return pa - pb || L.indexOf(a) - L.indexOf(b);
+  }
+  function ordenLista(a, b) {
+    var da = a.estado === 'hecho', db = b.estado === 'hecho';
+    if (da !== db) return da ? 1 : -1;
+    return ordenPrio(a, b);
   }
   function tarjeta(c, grande) {
     norm(c);
@@ -229,6 +248,12 @@
   }
 
   /* ---------- Vista ---------- */
+  function intro() {
+    return '<p class="cac-intro">Cacho = cualquier problema o tarea pendiente del lodge. Cualquiera lo reporta; se asigna y no se olvida.</p>';
+  }
+  function leyenda() {
+    return '<div class="cac-leyenda muted"><span>⚠️ reporte (algo está malo)</span><span>📝 tarea</span><span>🔁 se repite</span><span>⏰ fecha límite</span></div>';
+  }
   function tabsDisponibles() {
     if (esGestor()) return [['tablero', '📋 Tablero'], ['mios', '🙋 Mis cachos'], ['reportados', '📣 Reportados por mí']];
     var t = [['mios', '🙋 Mis cachos']];
@@ -253,8 +278,7 @@
   }
   function vistaLista(l) {
     if (!l.length) return '<div class="empty">Nada por aquí todavía.</div>';
-    var ord = { pendiente: 0, asignado: 1, en_proceso: 2, en_revision: 3, hecho: 4 };
-    l = l.slice().sort(function (a, b) { return ord[a.estado] - ord[b.estado] || ordenPrio(a, b); });
+    l = l.slice().sort(ordenLista);
     return '<div class="card"><table class="table"><thead><tr><th>Cacho</th><th>Área</th><th>Prioridad</th><th>Estado</th><th>Asignado a</th></tr></thead><tbody>' + l.map(function (c) {
       norm(c); var e = ESTADOS.filter(function (x) { return x.k === c.estado; })[0] || ESTADOS[0];
       return '<tr class="cac-tr" data-open="' + esc(c.id) + '"><td>' + (c.recurrencia ? '🔁 ' : '') + esc(c.titulo) + '<div class="muted">' + esc(c.ubicacion || '') + '</div></td><td>' + areaInfo(c.area).ico + ' ' + esc(areaInfo(c.area).label) + '</td><td><span class="badge ' + (PRIO_CLASE[c.prioridad] || '') + '">' + esc(PRIOS[c.prioridad] || '') + '</span></td><td>' + e.ico + ' ' + esc(e.label) + '</td><td>' + (c.asignadoA.map(nombrePor).join(', ') || '<span class="muted">—</span>') + '</td></tr>';
@@ -285,7 +309,7 @@
       return '<div class="kcol cac-col" data-estado="' + e.k + '"><div class="cac-col-head">' + e.ico + ' ' + e.label + ' <span class="badge b-muted">' + cs.length + '</span></div><div class="cac-col-body">' +
         (cs.length ? cs.map(function (c) { return tarjeta(c); }).join('') : '<div class="muted cac-vacio">—</div>') + '</div></div>';
     }).join('') + '</div>';
-    h += '<div class="nota-demo">💡 En la versión real: arrastra una tarjeta para cambiarle el estado; al asignar, la persona recibe aviso por la app y por WhatsApp.</div>';
+    h += '<div class="nota-demo">💡 En la versión real: al asignar un cacho, la persona recibe aviso por la app y por WhatsApp.</div>';
     return h;
   }
 
@@ -316,9 +340,9 @@
   }
   function vistaSimple() {
     var l = misCachosSimple();
-    return '<div class="cac-root"><div class="view-head"><div class="vh-txt"><h2>🪓 Mis cachos</h2></div></div>' +
+    return '<div class="cac-root"><div class="view-head"><div class="vh-txt"><h2>🪓 Mis cachos</h2></div></div>' + intro() +
       '<button class="btn cac-big cac-rep" data-act="reportar">＋ Reportar algo</button>' +
-      (l.length ? '<div class="cac-s-lista">' + l.map(filaSimple).join('') + '</div>' : '<div class="empty">🎉 No tienes cachos pendientes</div>') + '</div>';
+      (l.length ? '<div class="cac-s-lista">' + l.map(filaSimple).join('') + '</div>' : '<div class="empty">🎉 No tienes cachos pendientes</div>') + leyenda() + '</div>';
   }
   function modalReportar() {
     var ar = misAreas()[0]; if (!ar || ar === 'admin') ar = 'mantencion';
@@ -346,14 +370,14 @@
     if (!esGestor()) return vistaSimple();
     var tabs = tabsDisponibles();
     if (!st.tab || !tabs.some(function (t) { return t[0] === st.tab; })) st.tab = tabs[0][0];
-    var h = '<div class="view-head"><div class="vh-txt"><h2>🪓 Cachos</h2><p>Reportes y tareas de todo el lodge: cualquiera avisa, los admins reparten, el equipo resuelve.</p></div>' +
+    var h = '<div class="view-head"><div class="vh-txt"><h2>🪓 Cachos</h2></div>' +
       '<div class="vh-actions"><button class="btn btn-primary cac-big" data-act="nuevo">＋ Reportar un cacho</button></div></div>';
-    h += '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (st.tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    h += intro() + '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (st.tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     if (st.tab === 'tablero') h += vistaTablero();
     else if (st.tab === 'mios') h += vistaMios();
     else if (st.tab === 'todos') h += vistaLista(lista());
     else h += vistaLista(reportadosPorMi());
-    return '<div class="cac-root">' + h + '</div>';
+    return '<div class="cac-root">' + h + leyenda() + '</div>';
   }
 
   function bindVista(root) {
@@ -444,7 +468,7 @@
       if (local.rechazar) h += '<div class="card cac-rech"><label>Motivo del rechazo<textarea id="' + wid + '_mot" rows="2" placeholder="Ej: falta terminar el borde derecho"></textarea></label><div class="row"><button class="btn btn-danger btn-sm" data-d="rechazar_ok">Devolver a proceso</button><button class="btn btn-ghost btn-sm" data-d="rechazar_no">Cancelar</button></div></div>';
 
       if (g && local.asig) {
-        if (!local.sel) local.sel = c.asignadoA.slice();
+        if (!local.sel) { local.sel = c.asignadoA.slice(); var dt = (!local.sel.length && c.area === 'mantencion') ? deTurno('mantencion') : null; if (dt) local.sel.push(dt.id); }
         var cand = staffLista().filter(function (s) { return s.tipo !== 'admin'; }).sort(function (x, y) {
           var px = (x.area === c.area || (x.roles || []).indexOf(c.area) >= 0) ? 0 : 1, py = (y.area === c.area || (y.roles || []).indexOf(c.area) >= 0) ? 0 : 1;
           return px - py;
@@ -453,7 +477,7 @@
           cand.map(function (s) {
             var sug = s.area === c.area || (s.roles || []).indexOf(c.area) >= 0, libre = libreHoy(s.id);
             return '<label class="cac-cand' + (libre ? ' cac-libre' : '') + '"><input type="checkbox" data-pick="' + s.id + '"' + (local.sel.indexOf(s.id) >= 0 ? ' checked' : '') + '> ' + avatar(s.id) + ' <span>' + esc(s.nombre) + '</span> <span class="muted">' + esc(areaInfo(s.area).label) + '</span>' +
-              (sug ? ' <span class="badge b-ok">sugerido</span>' : '') + (libre ? ' <span class="badge b-muted">libre hoy</span>' : '') + '</label>';
+              (sug ? ' <span class="badge b-ok">' + (!c.asignadoA.length && c.area === 'mantencion' && deTurno('mantencion') && deTurno('mantencion').id === s.id ? 'de turno hoy' : 'sugerido') + '</span>' : '') + (libre ? ' <span class="badge b-muted">libre hoy</span>' : '') + '</label>';
           }).join('') + '</div><div class="row"><button class="btn btn-primary btn-sm" data-d="guardar_asig">Guardar asignación</button></div></div>';
       }
 
@@ -550,7 +574,7 @@
         var a = areaInfo(w.area);
         h += '<h4>Revisa y confirma</h4><div class="card cac-resumen"><b>' + esc(w.titulo || '(sin título)') + '</b><div class="muted">' + esc(w.desc || '') + '</div>' +
           '<div class="row"><span class="badge b-muted">' + a.ico + ' ' + esc(a.label) + '</span><span class="badge b-info">' + (w.tipo === 'reporte' ? '⚠️ Reporte' : '📝 Tarea') + '</span><span class="badge ' + PRIO_CLASE[w.prio] + '">' + PRIOS[w.prio] + '</span>' + (w.ub ? '<span class="badge b-muted">📍 ' + esc(w.ub) + '</span>' : '') + (w.foto ? '<span class="badge b-muted">🖼️ foto</span>' : '') + '</div></div>' +
-          '<div class="nota-demo">💡 Los administradores reciben aviso al tiro y lo asignan a quien corresponda.</div>';
+          (w.area === 'mantencion' && deTurno('mantencion') ? '<p class="muted">Sugerencia: ' + esc(deTurno('mantencion').nombre.split(' ')[0]) + ' está de turno hoy en Mantención.</p>' : '') + '<p class="muted">Los administradores reciben aviso y lo asignan.</p>';
         h += '<div class="row cac-wiz-nav"><button class="btn btn-ghost" data-w="atras">← Atrás</button><span class="spacer"></span><button class="btn btn-primary" data-w="ok">✔ Enviar cacho</button></div>';
       }
       r.innerHTML = h;

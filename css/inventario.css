@@ -57,3 +57,4 @@
   .inv-prov{grid-template-columns:1fr!important}
   .inv-wrap .table{display:block;overflow-x:auto}
 }
+.inv-sub{margin:18px 0 8px;font-size:1.05rem;color:var(--bosque)}

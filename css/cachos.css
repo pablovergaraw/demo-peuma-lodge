@@ -92,3 +92,7 @@
 .cac-s-top { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; font-size: .85rem; }
 .cac-s .btn { width: 100%; min-height: 44px; }
 .cac-widget .btn { min-height: 40px; }
+
+/* Introducción y leyenda */
+.cac-intro { margin: 0 0 10px; font-size: .92rem; }
+.cac-leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 4px; font-size: .8rem; }

@@ -1,5 +1,5 @@
 /* Service worker minimo: network-first, con respaldo en cache */
-const C = 'peuma-v1';
+const C = 'peuma-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

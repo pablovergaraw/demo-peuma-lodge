@@ -52,3 +52,7 @@
 .ia-simlabel{font-size:.75rem;font-weight:700;color:#8a6200;white-space:nowrap}
 .ia-widget p{margin:.2rem 0 .6rem}
 @media(max-width:900px){.ia-wrap{grid-template-columns:1fr;height:auto}.ia-lscroll{max-height:220px}.ia-chat{min-height:520px}.ia-msg{max-width:92%}}
+.ia-venta-tag{display:inline-block;font-size:.65rem;font-weight:700;background:var(--warn);color:#fff;border-radius:6px;padding:0 .4rem;margin:0 0 .2rem .3rem}
+.ia-sistema{align-self:center;margin-top:.35rem;font-size:.75rem;font-weight:700;color:var(--ok);background:#fff;border:1px dashed var(--ok);border-radius:99px;padding:.2rem .7rem;text-align:center}
+.ia-ventas{font-weight:600}
+@media(max-width:600px){.ia-motor{font-size:.8rem}.ia-chip,.ia-sistema{font-size:.72rem}}

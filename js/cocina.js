@@ -76,9 +76,8 @@
         almByDay[i] = al[idx % al.length];
         cenByDay[i] = ce[(idx + 4) % ce.length];
       }
-      // conflictos deliberados para que la demo muestre alertas rojas
-      almByDay[3] = almByDay[1];   // mismo almuerzo con 2 días de diferencia
-      cenByDay[5] = cenByDay[2];   // misma cena con 3 días de diferencia
+      // UN solo conflicto deliberado para mostrar la detección: mismo almuerzo con 2 días de diferencia
+      almByDay[3] = almByDay[1];
       for (var j = -6; j <= 7; j++) {
         var f = addDias(hoy(), j);
         out.push({ fecha: f, servicio: 'almuerzo', platoId: almByDay[j], postreId: po[(j + 6) % po.length] });
@@ -132,13 +131,14 @@
   }
 
   // Conflictos de un plato candidato en (f,s)
-  function conflictos(f, s, platoId) {
+  function conflictos(f, s, platoId, soloPrevios) {
     var res = [];
     if (!platoId) return res;
     var dias = extraDias(), mine = comen(f, s);
     L(D().menu).forEach(function (m) {
       if (m.platoId !== platoId) return;
       if (m.fecha === f && m.servicio === s) return;
+      if (soloPrevios && (m.fecha > f || (m.fecha === f && m.servicio > s))) return;
       var otras = comen(m.fecha, m.servicio);
       var comunes = mine.filter(function (r) { return otras.some(function (o) { return o.id === r.id; }); });
       var gap = Math.abs(diasEntre(f, m.fecha));
@@ -161,6 +161,17 @@
   }
   function dietasFaltantes(plato, need) {
     return Object.keys(need).filter(function (k) { return !plato || L(plato.apto).indexOf(k) < 0; });
+  }
+  var CARNES = ['i_cordero', 'i_trucha', 'i_pollo', 'i_vacuno', 'i_cerdo'];
+  function llevaCarne(p) { return !!p && L(p.ingredientes).some(function (i) { return CARNES.indexOf(i.invId) >= 0; }); }
+  function txtFalta(k, n) { return n + ' ' + DIETA_LBL[k] + (n > 1 && k !== 'sin_lactosa' ? 's' : ''); }
+  // alternativa que cubre todas las dietas pedidas (rota según el día para no repetir siempre la misma)
+  function elegirAlt(f, s, falt, rot) {
+    var c = platos().filter(function (p) { return (p.tipo === 'almuerzo' || p.tipo === 'cena') && falt.every(function (k) { return L(p.apto).indexOf(k) >= 0; }); });
+    c.sort(function (a, b) { var ta = a.tipo === s ? 0 : 1, tb = b.tipo === s ? 0 : 1; return ta - tb || a.id.localeCompare(b.id); });
+    var mism = c.filter(function (p) { return p.tipo === s; });
+    if (mism.length) c = mism;
+    return c.length ? c[rot % c.length] : null;
   }
   function ultimoUso(platoId, antesDe) {
     var u = '';
@@ -259,7 +270,7 @@
 
   function bloqueServicio(f, s, n) {
     var m = slot(f, s), p = m && platoPorId(m.platoId), po = m && platoPorId(m.postreId), alt = m && platoPorId(m.altId);
-    var ds = dietasServicio(f, s), cf = m ? conflictos(f, s, m.platoId) : [];
+    var ds = dietasServicio(f, s), cf = m ? conflictos(f, s, m.platoId, true) : [];
     var h = '<div class="card coc-srv"><div class="coc-srv-top"><b>' + (s === 'almuerzo' ? '🍲 Almuerzo' : '🍷 Cena') + '</b><span class="coc-srv-n">' + n + '<small> comen</small></span></div>' +
       '<div class="coc-srv-plato' + (cf.length ? ' coc-mal' : '') + '">' + (p ? esc(p.nombre) : '<span class="muted">Sin plato definido</span>') + '</div>';
     if (po) h += '<div class="muted">Postre: ' + esc(po.nombre) + '</div>';
@@ -286,7 +297,7 @@
         return '<li><b>' + (i.fecha === f ? 'Hoy' : 'Mañana') + '</b> · ' + (i.pax || 1) + ' · ' + esc(res ? nombreCorto(res) : 'Huésped') + (i.hora ? '<span class="muted"> · ' + esc(i.hora) + '</span>' : '') + '</li>';
       }).join('') + '</ul></div>';
     }
-    h += '<div class="coc-wa">' + btnWA(telCocina(), textoResumenWA(), 'Enviar resumen al equipo') + '</div>';
+    h += '<div class="coc-wa">' + btnWA(telCocina(), textoResumenWA(), 'Enviar resumen por WhatsApp') + '</div>';
     return h;
   }
 
@@ -295,7 +306,7 @@
     var m = slot(f, s), p = m && platoPorId(m.platoId);
     var etq = s === 'almuerzo' ? '🍲 Almuerzo' : '🍷 Cena';
     if (!p) return '<div class="coc-fila"><div class="coc-fila-s">' + etq + '</div><div class="coc-fila-p muted">Sin plato</div><button class="btn btn-sm" data-act="celda" data-f="' + f + '" data-s="' + s + '">Elegir plato</button></div>';
-    var cf = conflictos(f, s, m.platoId), need = dietasNecesarias(f, s);
+    var cf = conflictos(f, s, m.platoId, true), need = dietasNecesarias(f, s);
     var alt = platoPorId(m.altId);
     var falt = dietasFaltantes(p, need).filter(function (k) { return !alt || L(alt.apto).indexOf(k) < 0; });
     var h = '<div class="coc-fila' + (cf.length ? ' coc-fila-mal' : '') + '"><div class="coc-fila-s">' + etq + '</div>' +
@@ -322,20 +333,20 @@
       h += '<div class="card coc-dia' + (f === hoyF ? ' coc-dia-hoy' : '') + (f < hoyF ? ' coc-pasado' : '') + '"><div class="coc-dia-t">' + esc(nombreDia(f)) + ' <small>' + esc(fmtFecha(f, 'corta')) + (f === hoyF ? ' · hoy' : '') + '</small></div>' +
         filaServicio(f, 'almuerzo') + filaServicio(f, 'cena') + '</div>';
     }
-    h += '<div class="coc-wa"><button class="btn btn-primary" data-act="sugerir">✨ Arreglar el menú solo</button></div>';
+    h += '<div class="coc-wa"><button class="btn btn-primary" data-act="sugerir">✨ Sugerir menú automático</button></div>';
 
-    // semáforo de platos
-    var rows = [];
+    // platos en descanso (lenguaje simple)
+    var rows = [], libres = 0;
     platos().filter(function (p) { return p.tipo === 'almuerzo' || p.tipo === 'cena'; }).forEach(function (p) {
       var disp = disponibleDesde(p.id, p.tipo === 'cena' ? 'cena' : 'almuerzo', hoyF);
-      rows.push({ p: p, ok: !!(disp && disp <= hoyF), disp: disp });
+      if (disp && disp <= hoyF) { libres++; return; }
+      var ult = ultimoUso(p.id, hoyF), prox = proximoProg(p.id, addDias(hoyF, 1)), d = ult ? Math.abs(diasEntre(ult, hoyF)) : -1;
+      var a1 = prox ? 'Está en el menú del ' + fmtFecha(prox, 'corta') : d === 0 ? 'Se sirve hoy' : d > 0 ? 'Se sirvió hace ' + d + ' día' + (d === 1 ? '' : 's') : 'Salió hace poco';
+      rows.push({ p: p, disp: disp, txt: prox ? a1 : a1 + (disp ? ' · se puede repetir desde el ' + fmtFecha(disp, 'corta') : '') });
     });
-    rows.sort(function (a, b) {
-      if (a.ok !== b.ok) return a.ok ? -1 : 1;
-      return (a.disp || '9999').localeCompare(b.disp || '9999') || a.p.nombre.localeCompare(b.p.nombre);
-    });
-    h += '<div class="card coc-semaforo"><div class="card-head"><h3>¿Qué plato puede salir?</h3></div><ul class="coc-list">' + rows.map(function (r) {
-      return '<li class="coc-sem-li"><span>' + esc(r.p.nombre) + '</span>' + (r.ok ? '<span class="coc-verde">🟢 Puede salir</span>' : '<span class="coc-rojo">🔴 ' + (r.disp ? 'Vuelve el ' + esc(diaCorto(r.disp)) : 'No vuelve pronto') + '</span>') + '</li>';
+    rows.sort(function (a, b) { return (a.disp || '9999').localeCompare(b.disp || '9999') || a.p.nombre.localeCompare(b.p.nombre); });
+    if (rows.length) h += '<div class="card coc-semaforo"><div class="card-head"><h3>Platos en descanso</h3></div><div class="muted">Los otros ' + libres + ' platos se pueden usar hoy.</div><ul class="coc-list">' + rows.slice(0, 8).map(function (r) {
+      return '<li class="coc-sem-li"><b>' + esc(r.p.nombre) + '</b><span class="muted">' + esc(r.txt) + '</span></li>';
     }).join('') + '</ul></div>';
     return h;
   }
@@ -343,7 +354,7 @@
   function abrirCelda(f, s) {
     var m = slot(f, s) || {};
     var need = dietasNecesarias(f, s);
-    var needTxt = Object.keys(need).map(function (k) { return need[k] + ' ' + DIETA_LBL[k] + (need[k] > 1 ? 's' : ''); }).join(', ');
+    var needTxt = Object.keys(need).map(function (k) { return txtFalta(k, need[k]); }).join(', ');
     var sel = { plato: m.platoId || null };
     var cands = platos().filter(function (p) { return p.tipo === 'almuerzo' || p.tipo === 'cena'; }).map(function (p) {
       var cf = conflictos(f, s, p.id);
@@ -364,7 +375,7 @@
         '<span class="coc-opt-n">' + esc(c.p.nombre) + ' ' + aptoChips(c.p) + '</span>';
       if (c.cf.length) h += '<span class="coc-opt-r">⛔ ' + esc(c.cf[0].txt) + '</span>';
       else h += '<span class="coc-opt-r coc-ok">✔ Disponible</span>';
-      if (falt.length) h += '<span class="coc-opt-r coc-opt-d">⚠️ Hay ' + falt.map(function (k) { return need[k] + ' ' + DIETA_LBL[k] + (need[k] > 1 ? 's' : ''); }).join(', ') + ': elige alternativa</span>';
+      if (falt.length) h += '<span class="coc-opt-r coc-opt-d">⚠️ ' + ((need.vegano || need.vegetariano) && llevaCarne(c.p) ? 'Lleva carne. ' : '') + 'Hay ' + falt.map(function (k) { return txtFalta(k, need[k]); }).join(', ') + ': elige alternativa</span>';
       return h + '</button>';
     }).join('') + '</div>';
     var posts = platos().filter(function (p) { return p.tipo === 'postre'; });
@@ -404,9 +415,8 @@
       var f = addDias(ini, i);
       SERVS.forEach(function (s) {
         var m = slot(f, s), cur = m && m.platoId;
-        var conf = cur ? conflictos(f, s, cur).length : 0;
+        var conf = cur ? conflictos(f, s, cur).length : 0, need = dietasNecesarias(f, s);
         if (!cur || conf) {
-          var need = dietasNecesarias(f, s);
           var cands = platos().filter(function (p) { return (p.tipo === 'almuerzo' || p.tipo === 'cena') && !conflictos(f, s, p.id).length; });
           cands.sort(function (a, b) {
             var ca = dietasFaltantes(a, need).length ? 1 : 0, cb = dietasFaltantes(b, need).length ? 1 : 0;
@@ -415,21 +425,25 @@
             if (ta !== tb) return ta - tb;
             return (ultimoUso(a.id, '9999') || '').localeCompare(ultimoUso(b.id, '9999') || '');
           });
-          if (cands.length) {
-            var x = setSlot(f, s); x.platoId = cands[0].id; fixed++;
-            if (dietasFaltantes(cands[0], need).length) {
-              var alt = platos().filter(function (p) { return p.tipo !== 'postre' && dietasFaltantes(p, need).length === 0; })[0];
-              if (alt) x.altId = alt.id;
-            }
+          if (cands.length) { var x = setSlot(f, s); x.platoId = cands[0].id; x.altId = null; fixed++; }
+        }
+        // dietas: si el plato no sirve a todos, dejar una alternativa que sí
+        var mm = slot(f, s), pl = mm && platoPorId(mm.platoId);
+        if (pl) {
+          var alt = platoPorId(mm.altId);
+          var falt = dietasFaltantes(pl, need).filter(function (k) { return !alt || L(alt.apto).indexOf(k) < 0; });
+          if (falt.length) {
+            var todas = dietasFaltantes(pl, need);
+            var na = elegirAlt(f, s, todas, i);
+            if (na) { mm.altId = na.id; fixed++; }
           }
         }
-        var mm = slot(f, s);
         if (mm && mm.platoId && !mm.postreId && posts.length) mm.postreId = posts[(i + (s === 'cena' ? 3 : 0)) % posts.length].id;
       });
     }
     guardar(); limpiar(); render();
-    toast(fixed ? '✨ Menú sugerido: ' + fixed + ' celda' + (fixed === 1 ? '' : 's') + ' corregida' + (fixed === 1 ? '' : 's') + ' o completada' + (fixed === 1 ? '' : 's') : 'Todo el menú ya cumple la regla ✔');
-    if (typeof registrarActividad === 'function' && fixed) registrarActividad('🍽️', 'Menú automático: ' + fixed + ' ajustes por rotación de platos');
+    toast(fixed ? '✨ Menú listo: ' + fixed + ' ajuste' + (fixed === 1 ? '' : 's') + ' (sin repetir platos y con opción para cada dieta)' : 'Todo el menú ya está bien ✔');
+    if (typeof registrarActividad === 'function' && fixed) registrarActividad('🍽️', 'Menú automático: ' + fixed + ' ajustes por rotación de platos y dietas');
   }
 
   /* ---------- TAB RECETARIO ---------- */

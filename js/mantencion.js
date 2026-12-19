@@ -70,7 +70,7 @@
     }
     var out = [];
     chalets.slice(0, 3).forEach(function (c, i) {
-      out.push(mk('Termo / caldera ' + c, 'equipo', c, 365, [400, 200, 90][i], 's6', ['Cambio de ánodo y limpieza de sarro.', 'Revisión general, todo OK.', 'Revisión de válvula de seguridad.'][i], 45000, PRV.gas, 'Agua caliente a leña/gas. Si no calienta, avisar de inmediato.'));
+      out.push(mk('Termo / caldera ' + c, 'equipo', c, 365, [330, 200, 90][i], 's6', ['Cambio de ánodo y limpieza de sarro.', 'Revisión general, todo OK.', 'Revisión de válvula de seguridad.'][i], 45000, PRV.gas, 'Agua caliente a leña/gas. Si no calienta, avisar de inmediato.'));
     });
     out.push(mk('Estufas a combustión lenta (cañones)', 'equipo', 'Chalets y habitaciones', 90, 105, 's6', 'Se deshollinó la mitad; faltan los chalets.', 60000, PRV.elec, 'Deshollinar antes del invierno. Riesgo de incendio si se posterga.'));
     out.push(mk('Estufa del comedor', 'equipo', 'Comedor', 90, 40, 's6', 'Limpieza de cañón y cambio de empaquetadura.', 25000, null));
@@ -82,11 +82,11 @@
     out.push(mk('Quincho · parrilla y campana', 'lugar', 'Quincho', 30, 25, 's6', 'Limpieza profunda de parrilla y cenicero.', 0, null));
     out.push(mk('Generador eléctrico de respaldo', 'equipo', 'Bodega técnica', 90, 60, 's6', 'Prueba en vacío 20 min, cambio de aceite.', 32000, PRV.elec, 'Probar siempre antes de temporada de tormentas.'));
     out.push(mk('Bomba y estanque de agua', 'equipo', 'Estanque de agua', 180, 175, 's6', 'Limpieza de estanque y revisión de presostato.', 55000, PRV.gas, 'La bomba parte con ruido: vigilar.'));
-    out.push(mk('Filtros de agua potable', 'equipo', 'Cocina y estanque', 90, 95, 's6', 'Cambio de cartuchos de sedimentos.', 42000, PRV.gas));
+    out.push(mk('Filtros de agua potable', 'equipo', 'Cocina y estanque', 90, 80, 's6', 'Cambio de cartuchos de sedimentos.', 42000, PRV.gas));
     out.push(mk('Fosa séptica · vaciado', 'lugar', 'Costado norte', 365, 300, 's6', 'Vaciado y revisión de cámara.', 220000, PRV.fosa));
     out.push(mk('Extintores · recarga anual', 'equipo', 'Todo el lodge', 365, 330, 's1', 'Recarga y nueva etiqueta.', 120000, PRV.ext, 'Hay 14 extintores. Revisar fecha de cada etiqueta.'));
     out.push(mk('Detectores de humo', 'equipo', 'Chalets y habitaciones', 180, 100, 's6', 'Cambio de pilas y prueba con humo.', 18000, null));
-    out.push(mk('Techos y canaletas', 'lugar', 'Todas las techumbres', 180, 190, 's6', 'Limpieza de canaletas y sellado de 3 tornillos.', 70000, PRV.madera, 'Después del otoño juntan mucha hoja de lenga.'));
+    out.push(mk('Techos y canaletas', 'lugar', 'Todas las techumbres', 180, 160, 's6', 'Limpieza de canaletas y sellado de 3 tornillos.', 70000, PRV.madera, 'Después del otoño juntan mucha hoja de lenga.'));
     out.push(mk('Motosierra y desbrozadora', 'equipo', 'Bodega técnica', 60, 50, 's6', 'Afilado, filtro de aire y mezcla nueva.', 12000, PRV.moto));
     out.push(mk('Camioneta del lodge (mantención por km)', 'equipo', 'Estacionamiento', 180, 150, 's1', 'Cambio de aceite, filtros y revisión de frenos.', 135000, PRV.moto, 'Usada para traslados desde Futaleufú.'));
     out.push(mk('Kayaks y chalecos salvavidas', 'equipo', 'Bodega de actividades', 90, 50, 's10', 'Revisión de cascos, remos y chalecos.', 15000, null));
@@ -94,7 +94,7 @@
     out.push(mk('Lavadora y secadora industrial', 'equipo', 'Lavandería', 90, 82, 's7', 'Limpieza de filtros de pelusa y desagüe.', 20000, PRV.elec));
     out.push(mk('Campana y cocina industrial', 'equipo', 'Cocina', 90, 70, 's4', 'Desengrasado de filtros de campana.', 35000, PRV.gas));
     out.push(mk('Cámaras de frío', 'equipo', 'Cocina', 180, 120, 's4', 'Revisión de sellos y temperatura.', 40000, PRV.frio));
-    out.push(mk('Sendero y puentes de madera', 'lugar', 'Sendero al río', 60, 62, 's6', 'Se reforzó baranda del puente chico.', 30000, PRV.madera, 'Revisar tras lluvias fuertes.'));
+    out.push(mk('Sendero y puentes de madera', 'lugar', 'Sendero al río', 60, 50, 's6', 'Se reforzó baranda del puente chico.', 30000, PRV.madera, 'Revisar tras lluvias fuertes.'));
     out.push(mk('Wifi y antena satelital', 'equipo', 'Recepción y techo', 180, 90, 's3', 'Reorientación de antena y cambio de repetidor.', 50000, PRV.sat, 'Reclamos de wifi lento en habitaciones del fondo.'));
     return out;
   });
@@ -123,7 +123,7 @@
     var g = function (e) { return l.filter(function (x) { return x.e === e; }).sort(function (a, b) { return a.p < b.p ? -1 : 1; }); };
     var cols = [['atrasada', '🔴 Atrasadas'], ['mes', '🟠 Vencen este mes'], ['proximo', '🔵 Próximo mes']];
     var h = '<div class="grid-4 man-kpis"><div class="kpi"><div class="kpi-num">' + r.atrasadas + '</div><div class="kpi-label">Atrasadas</div></div>' +
-      '<div class="kpi"><div class="kpi-num">' + r.semana + '</div><div class="kpi-label">Vencen esta semana</div></div>' +
+      '<div class="kpi"><div class="kpi-num">' + r.semana + '</div><div class="kpi-label">Vencen en los próximos 7 días</div></div>' +
       '<div class="kpi"><div class="kpi-num">' + g('mes').length + '</div><div class="kpi-label">Vencen este mes</div></div>' +
       '<div class="kpi"><div class="kpi-num">' + r.total + '</div><div class="kpi-label">Ítems en el plan</div></div></div>';
     h += '<div class="man-cols">' + cols.map(function (c) {
@@ -235,7 +235,7 @@
     var l = pendientes(), at = l.filter(function (x) { return x.e === 'atrasada'; }), se = l.filter(function (x) { return x.e !== 'atrasada'; });
     return '<div class="man-root"><div class="view-head"><div class="vh-txt"><h2>🛠️ Mantención</h2></div></div>' +
       (at.length ? '<h3 class="man-s-h">Atrasado</h3>' + at.map(filaSimple).join('') : '') +
-      '<h3 class="man-s-h">Toca esta semana</h3>' + (se.length ? se.map(filaSimple).join('') : '<div class="empty">Nada para esta semana 🌿</div>') + '</div>';
+      '<h3 class="man-s-h">Próximos 7 días</h3>' + (se.length ? se.map(filaSimple).join('') : '<div class="empty">Nada para los próximos 7 días 🌿</div>') + '</div>';
   }
   function renderVista() {
     if (!esAdm()) return vistaSimple();
@@ -403,7 +403,7 @@
       var r = resumen();
       var ln = [];
       if (r.atrasadas) ln.push('<p><b>' + r.atrasadas + '</b> atrasadas</p>');
-      if (r.semana) ln.push('<p><b>' + r.semana + '</b> para esta semana</p>');
+      if (r.semana) ln.push('<p><b>' + r.semana + '</b> vencen en los próximos 7 días</p>');
       if (!ln.length) ln.push('<p class="muted">Todo al día 🌿</p>');
       return '<div class="card man-widget"><div class="card-head">🛠️ Mantención</div>' + ln.join('') + '<button class="btn btn-sm btn-primary" data-wman="ir">Ver</button></div>';
     },

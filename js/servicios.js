@@ -77,19 +77,21 @@
     var tabs = [0, 1, 2].map(function (d) { var ff = addDias(H(), d); return '<button class="tab' + (UI.dia === d ? ' active' : '') + '" data-dia="' + d + '">' + (d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : nombreDia(ff)) + ' · ' + fmtFecha(ff, 'corta') + '</button>'; }).join('');
     var filas = ams.map(function (a) {
       var sl = srvSlots(a, f);
-      var celdas = sl.map(function (s) {
-        if (s.inscs.length) {
-          var items = s.inscs.map(function (i) { return '<div class="srv-ins' + (i.estado === 'pendiente' ? ' pend' : '') + '" data-ver="' + i.id + '" title="' + E(i.hora) + ' · ' + (a.bloqueMin || 60) + ' min">' + (OR[i.origen] || '🛎️') + ' ' + (i.hora !== s.hora ? '<b>' + E(i.hora) + '</b> ' : '') + E(reservaNom(i.reservaId)) + ' · ' + (i.pax || 1) + 'p' + (i.estado === 'pendiente' ? ' ⏳' : '') + '</div>'; }).join('');
+      var celdas = sl.map(function (s, idx) {
+        var sig = sl[idx + 1], fin = sig ? sig.min : s.min + (a.bloqueMin || 60);
+        var propios = s.inscs.filter(function (i) { var m = mins(i.hora); return m >= s.min && m < fin; });
+        if (propios.length) {
+          var items = propios.map(function (i) { return '<div class="srv-ins' + (i.estado === 'pendiente' ? ' pend' : '') + '" data-ver="' + i.id + '" title="' + E(i.hora) + ' · ' + (a.bloqueMin || 60) + ' min">' + (OR[i.origen] || '🛎️') + ' ' + '<b>' + E(i.hora) + '</b> ' + E(reservaNom(i.reservaId)) + ' · ' + (i.pax || 1) + 'p' + (i.estado === 'pendiente' ? ' ⏳' : '') + '</div>'; }).join('');
           var lleno = s.libre <= 0;
-          return '<div class="srv-cell ' + (lleno ? 'full' : 'part') + '"><div class="srv-h">' + s.hora + '</div>' + items + (!lleno && !ro && !s.pasado ? '<button class="srv-add mini" data-add="' + a.id + '|' + s.hora + '">+ ' + s.libre + ' lugares</button>' : '') + '</div>';
+          return '<div class="srv-cell ' + (lleno ? 'full' : 'part') + (s.pasado ? ' past' : '') + '"><div class="srv-h">' + s.hora + '</div>' + items + (!lleno && !ro && !s.pasado ? '<button class="srv-add mini" data-add="' + a.id + '|' + s.hora + '">+ ' + s.libre + ' lugares</button>' : '') + '</div>';
         }
-        return '<div class="srv-cell free' + (s.pasado ? ' past' : '') + '">' + '<div class="srv-h">' + s.hora + '</div>' + (ro || s.pasado ? '<span class="muted">libre</span>' : '<button class="srv-add" data-add="' + a.id + '|' + s.hora + '">+ Inscribir</button>') + '</div>';
+        return '<div class="srv-cell free' + (s.pasado ? ' past' : '') + '">' + '<div class="srv-h">' + s.hora + '</div>' + (ro || s.pasado ? '<span class="muted">' + (s.pasado ? 'ya pasó' : 'libre') + '</span>' : '<button class="srv-add" data-add="' + a.id + '|' + s.hora + '">+ Inscribir</button>') + '</div>';
       }).join('');
       return '<div class="card srv-row"><div class="srv-row-h"><span class="srv-emo">' + E(a.emoji || '✨') + '</span><div><b>' + E(a.nombre) + '</b><div class="muted">' + (a.precio ? fmtCLP(a.precio) + ' · ' : '') + 'cap. ' + a.cap + ' · bloques ' + (a.bloqueMin || 60) + ' min' + (a.prep ? ' · 🔥 prep ' + Math.round((a.prep.minutosAntes || 0) / 60 * 10) / 10 + ' h antes' : '') + '</div></div></div><div class="srv-slots">' + (celdas || '<span class="muted">Sin horarios</span>') + '</div></div>';
     }).join('') || '<div class="empty">No hay amenidades configuradas</div>';
     return '<div class="view-head"><div class="vh-txt"><h2>♨️ Servicios y actividades</h2><p>Inscripciones por horario. Lo que pide la IA o el huésped aparece aquí al instante' + (ro ? ' · modo solo lectura (preparación)' : '') + '.</p></div></div>' +
       '<div class="tabs srv-tabs">' + tabs + '</div><div class="srv-layout"><div class="srv-main">' + filas + '</div><div class="srv-side"><div class="card"><div class="card-head"><h3>🔥 Preparaciones pendientes</h3></div>' + prepHTML(f) + (arr('cachos').length ? '<button class="btn btn-sm btn-ghost" data-cachos>Ver en Cachos</button>' : '') + '</div>' +
-      '<div class="nota-demo">💡 Al inscribir una tinaja o sauna se crea solo el "cacho" de preparación para Mantención con la hora para encender.</div></div></div>';
+      '<div class="nota-demo">💡 En la versión real: al inscribir una tinaja o sauna, Mantención recibe sola el aviso con la hora para encender.</div></div></div>';
   }
 
   function modalInscribir(amenId, hora) {
@@ -100,7 +102,7 @@
     var opts = rs.map(function (r) { return '<option value="' + r.id + '" data-pax="' + (r.pax || 1) + '">' + E(unidadNom(r.unidadId)) + ' · ' + E(r.nombreGrupo || '') + ' (' + (r.pax || 1) + ' pax)</option>'; }).join('');
     modal({
       titulo: E(a.emoji || '') + ' Inscribir en ' + a.nombre + ' · ' + hora + ' · ' + fmtFecha(f, 'corta'),
-      html: '<div class="form-grid"><label>Huésped (en casa)<select id="srvR">' + opts + '</select></label><label>Personas (quedan ' + sl.libre + ' lugares)<input id="srvP" type="number" min="1" max="' + sl.libre + '" value="' + Math.min(sl.libre, rs[0].pax || 1) + '"></label><label>Nota<textarea id="srvN" rows="2" placeholder="Ej: aniversario, llevar champaña"></textarea></label></div>' + (a.prep ? '<div class="nota-demo">🔥 Se creará el cacho "' + E(a.prep.texto || 'preparar') + '" para Mantención.</div>' : ''),
+      html: '<div class="form-grid"><label>Huésped (en casa)<select id="srvR">' + opts + '</select></label><label>Personas (quedan ' + sl.libre + ' lugares)<input id="srvP" type="number" min="1" max="' + sl.libre + '" value="' + Math.min(sl.libre, rs[0].pax || 1) + '"></label><label>Nota<textarea id="srvN" rows="2" placeholder="Ej: aniversario, llevar champaña"></textarea></label></div>' + (a.prep ? '<p class="muted">Se avisará a Mantención para que lo deje listo.</p>' : ''),
       acciones: [{ label: 'Cancelar', clase: 'btn-ghost' }, {
         label: 'Inscribir', clase: 'btn-primary', onClick: function (r) {
           var px = +r.querySelector('#srvP').value || 0, cur = srvSlots(a, f).find(function (s) { return s.hora === hora; });

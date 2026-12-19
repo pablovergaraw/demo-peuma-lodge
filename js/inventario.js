@@ -8,21 +8,21 @@
   var CATS = {
     alimentos: { label: 'Alimentos', ico: '🥩' }, bebidas: { label: 'Bebidas', ico: '🍷' },
     loza: { label: 'Loza', ico: '🍽️' }, cubiertos: { label: 'Cubiertos', ico: '🍴' }, cristaleria: { label: 'Cristalería', ico: '🥂' },
-    ropa_cama: { label: 'Ropa de cama', ico: '🛏️' }, toallas: { label: 'Toallas', ico: '🧖' },
+    lavanderia: { label: 'Insumos de lavandería', ico: '🧺' }, ropa_cama: { label: 'Ropa de cama', ico: '🛏️' }, toallas: { label: 'Toallas', ico: '🧖' },
     amenities: { label: 'Amenities', ico: '🧴' }, aseo: { label: 'Aseo', ico: '🧽' },
     lena_gas: { label: 'Leña y gas', ico: '🪵' }, herramientas: { label: 'Herramientas', ico: '🛠️' }, mantencion: { label: 'Mantención', ico: '🔧' }
   };
   var TABS = [
     { k: 'cocina', label: '🍳 Cocina', cats: ['alimentos', 'bebidas'] },
     { k: 'comedor', label: '🍽️ Comedor', cats: ['loza', 'cubiertos', 'cristaleria'] },
-    { k: 'ropa', label: '🛏️ Ropa de cama y toallas', cats: ['ropa_cama', 'toallas'] },
+    { k: 'ropa', label: '🛏️ Ropa blanca y lavandería', cats: ['ropa_cama', 'toallas', 'lavanderia'] },
     { k: 'aseo', label: '🧴 Aseo y amenities', cats: ['aseo', 'amenities'] },
     { k: 'lena', label: '🪵 Leña y gas', cats: ['lena_gas'] },
     { k: 'mant', label: '🔧 Mantención y herramientas', cats: ['mantencion', 'herramientas'] },
     { k: 'pedidos', label: '📦 Pedidos a proveedores', cats: null }
   ];
-  var DEF_UBIC = { alimentos: 'Bodega cocina', bebidas: 'Bodega de vinos', loza: 'Comedor', cubiertos: 'Comedor', cristaleria: 'Comedor', ropa_cama: 'Lavandería', toallas: 'Lavandería', amenities: 'Bodega aseo', aseo: 'Bodega aseo', lena_gas: 'Leñera', mantencion: 'Bodega mantención', herramientas: 'Bodega mantención' };
-  var DEF_PROV = { alimentos: 'p1', bebidas: 'p1', loza: 'p6', cubiertos: 'p6', cristaleria: 'p6', ropa_cama: 'p6', toallas: 'p6', amenities: 'p6', aseo: 'p6', lena_gas: 'p5', mantencion: 'p5', herramientas: 'p5' };
+  var DEF_UBIC = { lavanderia: 'Lavandería', alimentos: 'Bodega cocina', bebidas: 'Bodega de vinos', loza: 'Comedor', cubiertos: 'Comedor', cristaleria: 'Comedor', ropa_cama: 'Lavandería', toallas: 'Lavandería', amenities: 'Bodega aseo', aseo: 'Bodega aseo', lena_gas: 'Leñera', mantencion: 'Bodega mantención', herramientas: 'Bodega mantención' };
+  var DEF_PROV = { lavanderia: 'p6', alimentos: 'p1', bebidas: 'p1', loza: 'p6', cubiertos: 'p6', cristaleria: 'p6', ropa_cama: 'p6', toallas: 'p6', amenities: 'p6', aseo: 'p6', lena_gas: 'p5', mantencion: 'p5', herramientas: 'p5' };
 
   /* ---------- SEMILLA ---------- */
   function I(id, nombre, cat, unidad, stock, minimo, ubic, prov, costo, extra) {
@@ -44,9 +44,9 @@
       I('i_tomate', 'Tomates', 'alimentos', 'kg', 7, 10, BC, 'p3', 1800),
       I('i_zanahoria', 'Zanahorias', 'alimentos', 'kg', 14, 8, BC, 'p3', 800),
       I('i_zapallo', 'Zapallo', 'alimentos', 'kg', 18, 8, BC, 'p3', 650),
-      I('i_choclo', 'Choclo', 'alimentos', 'kg', 6, 10, CF, 'p3', 1500),
-      I('i_lechuga', 'Lechuga', 'alimentos', 'unid', 10, 12, CF, 'p3', 900),
-      I('i_hongos', 'Hongos (digüeñes/champiñón)', 'alimentos', 'kg', 3, 4, CF, 'p3', 12000),
+      I('i_choclo', 'Choclo', 'alimentos', 'kg', 12, 10, CF, 'p3', 1500),
+      I('i_lechuga', 'Lechuga', 'alimentos', 'unid', 14, 12, CF, 'p3', 900),
+      I('i_hongos', 'Hongos (digüeñes/champiñón)', 'alimentos', 'kg', 5, 4, CF, 'p3', 12000),
       I('i_manzana', 'Manzanas', 'alimentos', 'kg', 9, 6, BC, 'p3', 1300),
       I('i_pera', 'Peras', 'alimentos', 'kg', 8, 5, BC, 'p3', 1400),
       I('i_palta', 'Paltas', 'alimentos', 'kg', 4, 4, BC, 'p3', 5500),
@@ -60,16 +60,16 @@
       I('i_porotos', 'Porotos', 'alimentos', 'kg', 9, 6, BC, 'p1', 2400),
       I('i_lentejas', 'Lentejas', 'alimentos', 'kg', 7, 5, BC, 'p1', 2200),
       I('i_garbanzos', 'Garbanzos', 'alimentos', 'kg', 5, 4, BC, 'p1', 2500),
-      I('i_quinoa', 'Quínoa', 'alimentos', 'kg', 2, 3, BC, 'p1', 6500),
+      I('i_quinoa', 'Quínoa', 'alimentos', 'kg', 4, 3, BC, 'p1', 6500),
       I('i_avena', 'Avena', 'alimentos', 'kg', 6, 3, BC, 'p1', 1800),
-      I('i_merken', 'Merkén', 'alimentos', 'kg', 1, 1.5, BC, 'p1', 18000),
+      I('i_merken', 'Merkén', 'alimentos', 'kg', 2, 1.5, BC, 'p1', 18000),
       I('i_cafe', 'Café en grano', 'alimentos', 'kg', 4, 3, BC, 'p1', 11000),
       I('i_te', 'Té e infusiones', 'alimentos', 'caja', 10, 6, BC, 'p1', 3200),
       I('i_pan', 'Pan amasado', 'alimentos', 'kg', 15, 10, BC, 'p4', 2800),
       I('i_manjar', 'Manjar', 'alimentos', 'kg', 4, 2, BC, 'p4', 4500),
       I('i_mermelada', 'Mermelada (rosa mosqueta/ruibarbo)', 'alimentos', 'pote', 10, 8, BC, 'p4', 3500),
       I('i_huevo', 'Huevos', 'alimentos', 'unid', 90, 120, CF, 'p4', 250),
-      I('i_leche', 'Leche', 'alimentos', 'lt', 24, 30, CF, 'p4', 1100),
+      I('i_leche', 'Leche', 'alimentos', 'lt', 36, 30, CF, 'p4', 1100),
       I('i_queso', 'Queso (mantecoso/ricotta)', 'alimentos', 'kg', 6, 5, CF, 'p4', 8200),
       I('i_mantequilla', 'Mantequilla', 'alimentos', 'kg', 4, 3, CF, 'p4', 7800),
       I('i_crema', 'Crema', 'alimentos', 'lt', 5, 4, CF, 'p4', 3900),
@@ -78,11 +78,11 @@
       I('i_vino_tinto', 'Vino tinto reserva', 'bebidas', 'botella', 24, 20, BV, 'p1', 6500),
       I('i_vino_blanco', 'Vino blanco', 'bebidas', 'botella', 12, 12, BV, 'p1', 6200),
       I('i_cerveza', 'Cerveza artesanal', 'bebidas', 'botella', 48, 36, BV, 'p1', 1900),
-      I('i_agua', 'Agua mineral 500 ml', 'bebidas', 'unid', 40, 48, BV, 'p1', 600),
+      I('i_agua', 'Agua mineral 500 ml', 'bebidas', 'unid', 60, 48, BV, 'p1', 600),
       I('i_jugo', 'Jugo natural (concentrado)', 'bebidas', 'lt', 15, 10, BC, 'p1', 2400),
       I('i_bebida', 'Bebidas en lata', 'bebidas', 'unid', 24, 24, BV, 'p1', 800),
       I('i_pisco', 'Pisco', 'bebidas', 'botella', 8, 6, BV, 'p1', 9500),
-      I('i_espumante', 'Espumante', 'bebidas', 'botella', 3, 4, BV, 'p1', 8900),
+      I('i_espumante', 'Espumante', 'bebidas', 'botella', 5, 4, BV, 'p1', 8900),
       // loza
       I('i_plato_fondo', 'Plato de fondo', 'loza', 'unid', 48, 40, CO, 'p6', 3800, { quebrados: 3 }),
       I('i_plato_postre', 'Plato de postre', 'loza', 'unid', 44, 40, CO, 'p6', 2900, { quebrados: 2 }),
@@ -93,10 +93,10 @@
       I('i_tenedor', 'Tenedor', 'cubiertos', 'unid', 60, 50, CO, 'p6', 1200, { quebrados: 0 }),
       I('i_cuchillo', 'Cuchillo mesa', 'cubiertos', 'unid', 55, 50, CO, 'p6', 1300, { quebrados: 1 }),
       I('i_cuchara', 'Cuchara', 'cubiertos', 'unid', 58, 50, CO, 'p6', 1200, { quebrados: 0 }),
-      I('i_cucharita', 'Cucharita de postre', 'cubiertos', 'unid', 40, 50, CO, 'p6', 900, { quebrados: 2 }),
+      I('i_cucharita', 'Cucharita de postre', 'cubiertos', 'unid', 52, 50, CO, 'p6', 900, { quebrados: 2 }),
       I('i_cuchillo_carne', 'Cuchillo de carne', 'cubiertos', 'unid', 36, 30, CO, 'p6', 2200, { quebrados: 0 }),
       // cristalería
-      I('i_copa_vino', 'Copa de vino', 'cristaleria', 'unid', 34, 36, CO, 'p6', 2800, { quebrados: 5 }),
+      I('i_copa_vino', 'Copa de vino', 'cristaleria', 'unid', 40, 36, CO, 'p6', 2800, { quebrados: 5 }),
       I('i_vaso', 'Vaso agua/jugo', 'cristaleria', 'unid', 50, 40, CO, 'p6', 1500, { quebrados: 3 }),
       I('i_copa_champana', 'Copa de espumante', 'cristaleria', 'unid', 14, 12, CO, 'p6', 2600, { quebrados: 1 }),
       I('i_jarro', 'Jarro de agua', 'cristaleria', 'unid', 8, 6, CO, 'p6', 4500, { quebrados: 0 }),
@@ -114,32 +114,37 @@
       I('i_bata', 'Bata de baño', 'toallas', 'unid', 18, 14, LA, 'p6', 21000, { enUso: 6, enLavado: 2 }),
       // amenities
       I('i_shampoo', 'Shampoo 30 ml', 'amenities', 'unid', 40, 30, BA, 'p6', 450),
-      I('i_acond', 'Acondicionador 30 ml', 'amenities', 'unid', 14, 30, BA, 'p6', 450),
+      I('i_acond', 'Acondicionador 30 ml', 'amenities', 'unid', 34, 30, BA, 'p6', 450),
       I('i_jabon', 'Jabón artesanal', 'amenities', 'unid', 80, 60, BA, 'p6', 700),
       I('i_kit_dental', 'Kit dental', 'amenities', 'unid', 30, 25, BA, 'p6', 600),
       I('i_pap_hig', 'Papel higiénico', 'amenities', 'rollo', 120, 100, BA, 'p6', 280),
+      // insumos de lavandería
+      I('i_det_ropa', 'Detergente de ropa', 'lavanderia', 'kg', 22, 10, LA, 'p6', 2900),
+      I('i_suavizante', 'Suavizante', 'lavanderia', 'lt', 14, 8, LA, 'p6', 2100),
+      I('i_quitamanchas', 'Quitamanchas', 'lavanderia', 'lt', 6, 3, LA, 'p6', 3800),
+      I('i_cloro_lav', 'Cloro para ropa blanca', 'lavanderia', 'lt', 12, 6, LA, 'p6', 1200),
+      I('i_bolsa_lav', 'Bolsas de lavandería', 'lavanderia', 'paquete', 8, 4, LA, 'p6', 3200),
       // aseo
       I('i_cloro', 'Cloro', 'aseo', 'lt', 8, 4, BA, 'p6', 1200),
-      I('i_det_pisos', 'Limpiador de pisos', 'aseo', 'lt', 3, 6, BA, 'p6', 1800),
+      I('i_det_pisos', 'Limpiador de pisos', 'aseo', 'lt', 7, 6, BA, 'p6', 1800),
       I('i_lavaloza', 'Lavalozas', 'aseo', 'lt', 6, 4, BA, 'p6', 1700),
-      I('i_det_ropa', 'Detergente de ropa', 'aseo', 'kg', 12, 10, BA, 'p6', 2900),
       I('i_bolsas', 'Bolsas de basura', 'aseo', 'paquete', 9, 8, BA, 'p6', 2400),
       // leña y gas
       I('i_lena', 'Leña seca', 'lena_gas', 'm³', 18, 10, LE, 'p5', 45000),
-      I('i_gas45', 'Gas licuado 45 kg', 'lena_gas', 'cilindro', 3, 4, LE, 'p5', 98000),
+      I('i_gas45', 'Gas licuado 45 kg', 'lena_gas', 'cilindro', 5, 4, LE, 'p5', 98000),
       I('i_gas15', 'Gas licuado 15 kg', 'lena_gas', 'cilindro', 4, 3, LE, 'p5', 24000),
       I('i_carbon', 'Carbón', 'lena_gas', 'saco', 5, 3, LE, 'p5', 6500),
       // mantención
       I('i_ampolla', 'Ampolletas LED', 'mantencion', 'unid', 25, 15, BM, 'p5', 2200),
-      I('i_pilas', 'Pilas AA/AAA', 'mantencion', 'unid', 18, 20, BM, 'p5', 700),
+      I('i_pilas', 'Pilas AA/AAA', 'mantencion', 'unid', 24, 20, BM, 'p5', 700),
       I('i_bencina', 'Bencina (motosierra/desmalezadora)', 'mantencion', 'lt', 12, 15, BM, 'p5', 1500),
       I('i_aceite_mot', 'Aceite 2 tiempos', 'mantencion', 'lt', 3, 2, BM, 'p5', 6500),
       I('i_clavos', 'Clavos y tornillos (surtido)', 'mantencion', 'caja', 6, 4, BM, 'p5', 5500),
       I('i_pintura', 'Pintura exterior (madera)', 'mantencion', 'galón', 4, 3, BM, 'p5', 24000),
       I('i_motosierra', 'Motosierra', 'herramientas', 'unid', 1, 1, BM, 'p5', 480000),
       I('i_desmalezadora', 'Desmalezadora', 'herramientas', 'unid', 1, 1, BM, 'p5', 320000),
-      I('i_rep_bomba', 'Repuestos de bomba de agua', 'herramientas', 'kit', 1, 2, BM, 'p5', 38000),
-      I('i_cadena', 'Cadenas de motosierra (repuesto)', 'herramientas', 'unid', 2, 3, BM, 'p5', 28000),
+      I('i_rep_bomba', 'Repuestos de bomba de agua', 'herramientas', 'kit', 2, 2, BM, 'p5', 38000),
+      I('i_cadena', 'Cadenas de motosierra (repuesto)', 'herramientas', 'unid', 3, 3, BM, 'p5', 28000),
       I('i_hacha', 'Hachas y cuñas', 'herramientas', 'unid', 3, 2, BM, 'p5', 22000),
       I('i_caja_herr', 'Caja de herramientas', 'herramientas', 'unid', 2, 1, BM, 'p5', 65000),
       I('i_escalera', 'Escalera 3 m', 'herramientas', 'unid', 2, 1, BM, 'p5', 54000),
@@ -173,7 +178,7 @@
     var r = L(u.roles).slice(); if (u.area && r.indexOf(u.area) < 0) r.push(u.area); return r;
   }
   function esAdm(u) { u = usr(u); return !!u && (u.tipo === 'admin' || u.area === 'admin' || areasDe(u).indexOf('admin') >= 0); }
-  var CATS_AREA = { cocina: ['alimentos', 'bebidas'], lavanderia: ['ropa_cama', 'toallas'], mantencion: ['herramientas', 'mantencion', 'lena_gas'] };
+  var CATS_AREA = { cocina: ['alimentos', 'bebidas'], lavanderia: ['ropa_cama', 'toallas', 'lavanderia'], mantencion: ['herramientas', 'mantencion'] };
   function areasPerfil(u) { return areasDe(u).filter(function (a) { return CATS_AREA[a]; }); }
   function catsPermitidas(u) {
     if (esAdm(u)) return Object.keys(CATS);
@@ -184,8 +189,10 @@
   }
   function asegurarHerr() {
     if (!Array.isArray(D().inventario)) return;
-    if (D().inventario.some(function (i) { return i.categoria === 'herramientas'; })) return;
-    inventarioSeed().filter(function (i) { return i.categoria === 'herramientas'; }).forEach(function (i) { DB.inventario.push(i); });
+    ['herramientas', 'lavanderia'].forEach(function (c) {
+      if (D().inventario.some(function (i) { return i.categoria === c; })) return;
+      inventarioSeed().filter(function (i) { return i.categoria === c; }).forEach(function (i) { DB.inventario = DB.inventario.filter(function (x) { return x.id !== i.id; }); DB.inventario.push(i); });
+    });
   }
   function itemsPermitidos() { var c = catsPermitidas(); return inv().filter(function (i) { return c.indexOf(i.categoria) >= 0; }); }
   function tabsVisibles() {
@@ -224,7 +231,7 @@
     return '<div class="grid-4 inv-kpis">' +
       '<div class="kpi' + (bajo ? ' inv-kpi-alerta' : '') + '"><div class="kpi-num">' + bajo + '</div><div class="kpi-label">Ítems bajo mínimo</div></div>' +
       '<div class="kpi"><div class="kpi-num">' + esc(fmtCLP(valor)) + '</div><div class="kpi-label">Valor total en bodega</div></div>' +
-      '<div class="kpi"><div class="kpi-num">' + quiebres + '</div><div class="kpi-label">Quiebres del mes</div><div class="kpi-sub">loza, cubiertos y cristalería</div></div>' +
+      '<div class="kpi"><div class="kpi-num">' + quiebres + '</div><div class="kpi-label">Piezas de loza rotas este mes</div></div>' +
       '<div class="kpi"><div class="kpi-num">' + enCurso + '</div><div class="kpi-label">Pedidos en camino</div></div></div>';
   }
 
@@ -263,9 +270,9 @@
   }
 
   function vistaRopa() {
-    var items = filtrar(['ropa_cama', 'toallas']);
+    var items = filtrar(['ropa_cama', 'toallas']), ins = filtrar(['lavanderia']);
     var h = '<div class="grid-3 inv-ropa">';
-    if (!items.length) return '<div class="empty">No hay ítems que coincidan.</div>';
+    if (!items.length && !ins.length) return '<div class="empty">No hay ítems que coincidan.</div>';
     items.forEach(function (i) {
       var u = i.enUso || 0, w = i.enLavado || 0, c = i.stock || 0, tot = Math.max(1, c + u + w), e = estado(i);
       h += '<div class="card inv-ciclo ' + (e.k !== 'ok' ? 'inv-ciclo-' + e.k : '') + '"><div class="card-head"><h4>' + esc(i.nombre) + '</h4><span class="badge ' + e.cls + '">' + e.txt + '</span></div>' +
@@ -275,7 +282,9 @@
         '<div class="row inv-ciclo-btns"><input type="number" min="1" value="5" class="inv-n" id="n_' + i.id + '"><button class="btn btn-sm" data-act="ciclo" data-m="uso" data-id="' + i.id + '" title="Limpias → en uso">A habitaciones</button>' +
         '<button class="btn btn-sm" data-act="ciclo" data-m="lavar" data-id="' + i.id + '">Mandar a lavado</button><button class="btn btn-sm btn-primary" data-act="ciclo" data-m="volver" data-id="' + i.id + '">Volvió de lavado</button></div></div>';
     });
-    return h + '</div>';
+    h += '</div>';
+    if (ins.length) h += '<h3 class="inv-sub">Insumos de lavandería</h3>' + listaSimple(ins, false);
+    return h;
   }
 
   /* ---------- Pedidos ---------- */
@@ -524,7 +533,7 @@
       h += '<div class="tabs inv-tabs"><button class="tab' + (st.tab === 'cocina' ? ' active' : '') + '" data-act="tab" data-v="cocina">Alimentos</button><button class="tab' + (st.tab === 'pedidos' ? ' active' : '') + '" data-act="tab" data-v="pedidos">Pedidos</button></div>';
       h += st.tab === 'pedidos' ? vistaPedidos() : buscador() + listaSimple(filtrar(['alimentos', 'bebidas']), false);
     } else if (modo === 'mantencion') {
-      h += buscador() + listaSimple(filtrar(['herramientas', 'mantencion', 'lena_gas']), true);
+      h += buscador() + listaSimple(filtrar(['herramientas', 'mantencion']), true);
     } else {
       h += vistaRopa();
     }
@@ -595,7 +604,7 @@
       var f = hoy();
       var sal = L(D().reservas).filter(function (r) { return r.checkout === f && r.estado !== 'cancelada'; });
       var un = sal.map(function (r) { var u = typeof unidadPorId === 'function' ? unidadPorId(r.unidadId) : null; return u ? u.nombre : r.unidadId; }).filter(Boolean);
-      var bajos = inv().filter(function (i) { return (i.categoria === 'ropa_cama' || i.categoria === 'toallas') && bajoMin(i); });
+      var bajos = inv().filter(function (i) { return (i.categoria === 'ropa_cama' || i.categoria === 'toallas' || i.categoria === 'lavanderia') && bajoMin(i); });
       var peds = L(D().cachos).filter(function (c) { return c.area === 'lavanderia' && c.estado !== 'hecho'; });
       var h = '<div class="card"><div class="card-head"><h3>🧺 Hoy en lavandería</h3></div>' +
         '<div class="inv-w-l"><b>' + sal.length + '</b> salida' + (sal.length === 1 ? '' : 's') + (un.length ? ' → cambiar sábanas en: <b>' + esc(un.join(', ')) + '</b>' : '') + '</div>';

@@ -19,20 +19,33 @@
   function unidadNom(r) { var u = r && typeof unidadPorId === 'function' ? unidadPorId(r.unidadId) : null; return u ? u.nombre : 'tu unidad'; }
   function nombre() { var g = miHuesped(); return ((g && g.nombre) || (usuario && usuario.nombre) || 'huésped').split(' ')[0]; }
   function mins(h) { var p = String(h || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
-  var PLAN = { desayuno: 'Alojamiento + desayuno', media_pension: 'Media pensión', pension_completa: 'Pensión completa' };
+  function planTxt(p) { var L = (typeof PLAN_LABEL !== 'undefined' && PLAN_LABEL) || (window.W && W.PLAN_LABEL) || {}; return L[p] || ({ desayuno: 'Solo desayuno', media_pension: 'Media pensión', pension_completa: 'Pensión completa' })[p] || ''; }
+  function estadoTxt(e) { if (e === 'en_casa') return 'En estadía'; var L = (typeof ESTADO_LABEL !== 'undefined' && ESTADO_LABEL) || (window.W && W.ESTADO_LABEL) || {}; return L[e] || ''; }
+  function ahoraMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function menuHoy(f) {
+    try {
+      var out = [], nom = function (id) { var p = arr('platos').find(function (x) { return x.id === id; }); return p ? p.nombre : null; };
+      [['almuerzo', 'Almuerzo'], ['cena', 'Cena']].forEach(function (sv) {
+        var m = arr('menu').find(function (x) { return x.fecha === f && x.servicio === sv[0]; }); if (!m) return;
+        var a = nom(m.platoId), b = nom(m.postreId); if (!a) return;
+        out.push([sv[1], a + (b ? ' · de postre ' + b.toLowerCase() : '')]);
+      });
+      return out;
+    } catch (e) { return []; }
+  }
   function head(t, sub) { return '<div class="hue-hero"><h2>' + t + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>'; }
 
   /* ---------- INICIO ---------- */
   function vInicio() {
     var r = miReserva(), h = hoy(), noches = r ? diasEntre(r.checkin, r.checkout) : 0, rest = r ? Math.max(0, diasEntre(h, r.checkout)) : 0;
-    var menu = typeof iaMenuDe === 'function' ? iaMenuDe(h) : null;
+    var menu = menuHoy(h);
     var ins = arr('inscripciones').filter(function (i) { return r && i.reservaId === r.id && i.fecha >= h && i.estado !== 'cancelada'; }).sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
     var am = function (id) { return arr('amenidades').find(function (a) { return a.id === id; }) || { nombre: id, emoji: '✨' }; };
-    var ph = '<div class="hue-wrap">' + head('Mari mari, ' + E(nombre()) + ' 🌿', 'Bienvenido/a a Peuma Lodge · Futaleufú') +
-      (r ? '<div class="hue-card"><b>' + E(unidadNom(r)) + '</b><div class="muted">' + fmtFecha(r.checkin, 'corta') + ' → ' + fmtFecha(r.checkout, 'corta') + ' · ' + noches + ' noches · ' + (r.pax || 1) + ' personas</div><span class="hue-pill" style="background:#2398D122;color:#126a6e">' + (rest > 0 ? 'Te quedan ' + rest + ' noche' + (rest > 1 ? 's' : '') : 'Último día') + '</span><span class="hue-pill" style="background:#6C6C6C22;color:#6b4527">' + E(PLAN[r.plan] || r.plan || '') + '</span></div>' : '<div class="empty">No encontramos tu reserva</div>') +
+    var ph = '<div class="hue-wrap">' + head('Mari mari, ' + E(nombre()) + ' 🌿', 'Te damos la bienvenida a Peuma Lodge · Futaleufú') +
+      (r ? '<div class="hue-card"><b>' + E(unidadNom(r)) + '</b><div class="muted">' + fmtFecha(r.checkin, 'corta') + ' → ' + fmtFecha(r.checkout, 'corta') + ' · ' + noches + ' noches · ' + (r.pax || 1) + ' personas</div><span class="hue-pill" style="background:#2398D122;color:#126a6e">' + (rest > 0 ? 'Te quedan ' + rest + ' noche' + (rest > 1 ? 's' : '') : 'Último día') + '</span><span class="hue-pill" style="background:#6C6C6C22;color:#6b4527">' + E(planTxt(r.plan)) + '</span></div>' : '<div class="empty">No encontramos tu reserva</div>') +
       '<h3 class="hue-sec">Hoy en el lodge</h3><div class="hue-card"><b>🍽️ Menú del día</b>' +
-      (menu ? Object.keys(menu).map(function (k) { return '<div class="hue-list-row"><span class="badge b-info">' + E(k) + '</span><span>' + E(menu[k].join(' · ')) + '</span></div>'; }).join('') : '<div class="muted">Desayuno buffet 08:00–10:00 · almuerzo 13:00–15:00 · cena 20:00–21:30. El menú del día lo publica cocina en la mañana.</div>') + '</div>' +
-      '<div class="hue-card"><b>🗓️ Tus inscripciones</b>' + (ins.length ? ins.map(function (i) { var a = am(i.amenidadId); return '<div class="hue-list-row"><span style="font-size:1.4rem">' + E(a.emoji || '✨') + '</span><div style="flex:1"><b>' + E(a.nombre) + '</b><div class="muted">' + (i.fecha === h ? 'Hoy' : fmtFecha(i.fecha, 'corta')) + ' · ' + E(i.hora) + ' · ' + (i.pax || 1) + ' pax</div></div><span class="badge ' + (i.estado === 'confirmada' ? 'b-ok' : 'b-warn') + '">' + (i.estado === 'confirmada' ? 'Confirmada' : 'Por confirmar') + '</span></div>'; }).join('') : '<div class="muted">Aún no tienes actividades. ¡Mira la pestaña Servicios!</div>') + '</div>' +
+      '<div class="muted">Desayuno 08:00–10:00 · almuerzo 13:00–15:00 · cena 20:00–21:30</div>' + (menu.length ? menu.map(function (k) { return '<div class="hue-list-row"><span class="badge b-info">' + E(k[0]) + '</span><span>' + E(k[1]) + '</span></div>'; }).join('') : '<div class="muted">Hoy te sorprendemos con un menú casero de la cocina.</div>') + '</div>' +
+      '<div class="hue-card"><b>🗓️ Tus inscripciones</b>' + (ins.length ? ins.map(function (i) { var a = am(i.amenidadId); return '<div class="hue-list-row"><span style="font-size:1.4rem">' + E(a.emoji || '✨') + '</span><div style="flex:1"><b>' + E(a.nombre) + '</b><div class="muted">' + (i.fecha === h ? 'Hoy' : fmtFecha(i.fecha, 'corta')) + ' · ' + E(i.hora) + ' · ' + (i.pax || 1) + ' persona' + ((i.pax || 1) > 1 ? 's' : '') + '</div></div><span class="badge ' + (i.estado === 'confirmada' ? 'b-ok' : 'b-warn') + '">' + (i.estado === 'confirmada' ? 'Confirmada' : 'Por confirmar') + '</span></div>'; }).join('') : '<div class="muted">Aún no tienes actividades. Mira la pestaña Servicios.</div>') + '</div>' +
       '<div class="hue-card"><b>🌤️ Futaleufú hoy</b><div class="muted">Mañanas frescas (6–8 °C) y tardes agradables. Lleva capa impermeable y algo abrigado para la tinaja de noche. Tip: la tinaja se disfruta mejor al atardecer ♨️</div></div>' +
       '<div class="row" style="gap:.5rem;flex-wrap:wrap"><button class="btn btn-primary" data-ir="h_chat">💬 Hablar con el concierge</button>' + (typeof btnWA === 'function' ? btnWA(LODGE_TEL, 'Hola Peuma Lodge, soy ' + nombre() + ' (' + unidadNom(r) + ')', 'WhatsApp del lodge') : '') + '</div></div>';
     return ph;
@@ -42,9 +55,9 @@
   /* ---------- SERVICIOS ---------- */
   function panelServicio() {
     var a = arr('amenidades').find(function (x) { return x.id === UI.srv; }); if (!a) return '';
-    var f = addDias(hoy(), UI.dia), sl = srvSlots(a, f);
+    var f = addDias(hoy(), UI.dia), sl = srvSlots(a, f).filter(function (s) { return UI.dia !== 0 || s.min > ahoraMin(); });
     var tabs = [0, 1, 2].map(function (d) { return '<button class="tab' + (UI.dia === d ? ' active' : '') + '" data-dia="' + d + '">' + (d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : nombreDia(addDias(hoy(), d))) + '</button>'; }).join('');
-    var chips = sl.map(function (s) { var dis = s.pasado || s.libre < UI.pax; return '<button class="hue-slot' + (UI.hora === s.hora ? ' sel' : '') + '" data-hora="' + s.hora + '"' + (dis ? ' disabled' : '') + '>' + s.hora + '</button>'; }).join('') || '<span class="muted">Sin horarios</span>';
+    var chips = sl.map(function (s) { var dis = s.pasado || s.libre < UI.pax; return '<button class="hue-slot' + (UI.hora === s.hora ? ' sel' : '') + '" data-hora="' + s.hora + '"' + (dis ? ' disabled' : '') + '>' + s.hora + '</button>'; }).join('') || '<span class="muted">' + (UI.dia === 0 ? 'Ya no quedan horarios hoy. Prueba con mañana.' : 'Sin horarios') + '</span>';
     return '<div class="hue-card" style="border:2px solid #2398D1"><b>' + E(a.emoji || '') + ' ' + E(a.nombre) + '</b>' + (a.precio ? ' · ' + fmtCLP(a.precio) : '') + '<div class="tabs" style="margin:.5rem 0">' + tabs + '</div><div class="hue-slots">' + chips + '</div>' +
       '<div class="row" style="align-items:center;gap:.6rem;margin:.4rem 0"><label>Personas <input id="hPax" type="number" min="1" max="' + (a.cap || 10) + '" value="' + UI.pax + '" style="width:70px"></label></div><input id="hNota" placeholder="Nota para recepción (opcional)" style="width:100%;margin-bottom:.5rem">' +
       '<div class="row"><button class="btn btn-primary" data-solicitar>Solicitar</button><button class="btn btn-ghost" data-cerrar>Cerrar</button></div><div class="muted" style="margin-top:.4rem">Recepción confirma tu solicitud, normalmente en minutos.</div></div>';
@@ -66,7 +79,7 @@
         var a = arr('amenidades').find(function (x) { return x.id === UI.srv; }), r = miReserva(); if (!a || !r) return;
         if (!UI.hora) { toast('Elige un horario'); return; }
         var f = addDias(hoy(), UI.dia), sl = srvSlots(a, f).find(function (s) { return s.hora === UI.hora; });
-        if (!sl || sl.libre < UI.pax) { toast('Ese horario ya no tiene cupo'); return; }
+        if (!sl || (UI.dia === 0 && sl.min <= ahoraMin()) || sl.libre < UI.pax) { toast('Ese horario ya no tiene cupo'); return; }
         var nota = root.querySelector('#hNota');
         if (!srvCrearInscripcion({ amenidadId: a.id, fecha: f, hora: UI.hora, reservaId: r.id, pax: UI.pax, origen: 'huesped', estado: 'pendiente', nota: nota ? nota.value : '' })) { toast('Ese horario se cruza con otra inscripción'); render(); return; }
         notificar({ para: 'recepcion', texto: unidadNom(r) + ' solicita ' + a.nombre + ' ' + UI.hora + (UI.dia === 0 ? ' hoy' : ' ' + fmtFecha(f, 'corta')), ico: '📱', vista: 'servicios' });
@@ -121,7 +134,7 @@
     return '<div class="hue-wrap">' + head('Reportar un problema 🛠️', 'Cuéntanos y lo resolvemos') +
       '<div class="hue-card form-grid"><label>¿Qué pasa?<select id="rCat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '">' + CATS[k][0] + '</option>'; }).join('') + '</select></label><label>Descripción<textarea id="rDesc" rows="3" placeholder="Ej: no sale agua caliente en la ducha"></textarea></label><label><input type="checkbox" id="rUrg"> Es urgente</label>' +
       '<div class="hue-foto" data-foto>' + (UI.repFoto ? '📷 Foto adjunta (demo) ✓' : '📷 Adjuntar foto (demo)') + '</div><button class="btn btn-primary" data-rep>Enviar reporte</button></div>' +
-      '<h3 class="hue-sec">Mis reportes</h3>' + (l.length ? l.map(function (c) { var p = paso(c); return '<div class="hue-card"><b>' + E(c.titulo) + '</b><div class="muted">' + E(c.fecha || '') + '</div><div class="hue-track">' + PASOS.map(function (s, i) { return '<span class="hue-step' + (i <= p ? ' on' : '') + '">' + s + '</span>'; }).join('→') + '</div></div>'; }).join('') : '<div class="empty">Sin reportes por ahora ✨</div>') + '</div>';
+      '<h3 class="hue-sec">Mis reportes</h3>' + (l.length ? l.map(function (c) { var p = paso(c); return '<div class="hue-card"><b>' + E(c.titulo) + '</b><div class="muted">' + (c.fecha ? fmtFecha(c.fecha, 'corta') : '') + '</div><div class="hue-track">' + PASOS.map(function (s, i) { return '<span class="hue-step' + (i <= p ? ' on' : '') + '">' + s + '</span>'; }).join('→') + '</div></div>'; }).join('') : '<div class="empty">Sin reportes por ahora ✨</div>') + '</div>';
   }
   function bindReportar(root) {
     onE(root, 'click', function (e) {
@@ -147,8 +160,8 @@
     var r = miReserva(), g = miHuesped(); if (!r) return '<div class="hue-wrap"><div class="empty">Sin reserva</div></div>';
     var dietas = ['', 'vegetariano', 'vegano', 'celiaco', 'sin_lactosa'];
     return '<div class="hue-wrap">' + head('Mi estadía 🏡', E(unidadNom(r))) +
-      '<div class="hue-card"><table class="hue-info"><tr><td>Fechas</td><td><b>' + fmtFecha(r.checkin, 'larga') + ' → ' + fmtFecha(r.checkout, 'larga') + '</b></td></tr><tr><td>Personas</td><td>' + (r.pax || 1) + '</td></tr><tr><td>Plan</td><td>' + E(PLAN[r.plan] || r.plan || '') + '</td></tr><tr><td>Total</td><td>' + (r.total ? fmtCLP(r.total) + ' · pagado ' + fmtCLP(r.pagado || 0) : '—') + '</td></tr><tr><td>Reserva</td><td>' + E(r.estado) + '</td></tr></table></div>' +
-      '<div class="hue-card"><b>🥗 Dieta</b><div class="row" style="gap:.5rem;margin-top:.4rem"><select id="eDieta">' + dietas.map(function (d) { return '<option value="' + d + '"' + ((g && g.dieta || '') === d ? ' selected' : '') + '>' + (d ? d.replace('_', ' ') : 'Sin restricción') + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-primary" data-dieta>Guardar</button></div><div class="muted">Cocina lo ve al instante.</div></div>' +
+      '<div class="hue-card"><table class="hue-info"><tr><td>Fechas</td><td><b>' + fmtFecha(r.checkin, 'larga') + ' → ' + fmtFecha(r.checkout, 'larga') + '</b></td></tr><tr><td>Personas</td><td>' + (r.pax || 1) + '</td></tr><tr><td>Plan</td><td>' + E(planTxt(r.plan)) + '</td></tr><tr><td>Total</td><td>' + (r.total ? fmtCLP(r.total) + ' · pagado ' + fmtCLP(r.pagado || 0) : '—') + '</td></tr><tr><td>Reserva</td><td>' + E(estadoTxt(r.estado)) + '</td></tr></table></div>' +
+      '<div class="hue-card"><b>🥗 Dieta</b><div class="row" style="gap:.5rem;margin-top:.4rem"><select id="eDieta">' + dietas.map(function (d) { return '<option value="' + d + '"' + ((g && g.dieta || '') === d ? ' selected' : '') + '>' + (d ? d.charAt(0).toUpperCase() + d.slice(1).replace('_', ' ') : 'Sin restricción') + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-primary" data-dieta>Guardar</button></div><div class="muted">Cocina lo ve al instante.</div></div>' +
       '<div class="hue-card"><b>🕐 Late checkout</b><div class="muted">Check-out normal hasta las 11:00.</div>' + (r.lateCheckout || r.lateCheckoutSolicitado ? '<span class="badge b-warn">' + (r.lateCheckout ? 'Confirmado' : 'Solicitado · recepción confirma') + '</span>' : '<button class="btn btn-sm btn-primary" data-late style="margin-top:.4rem">Pedir late checkout</button>') + '</div>' +
       '<div class="hue-card"><b>ℹ️ Info útil</b><table class="hue-info"><tr><td>📶 Wifi</td><td>PeumaLodge · clave en tu unidad</td></tr><tr><td>🍳 Desayuno</td><td>08:00–10:00</td></tr><tr><td>🍽️ Almuerzo / cena</td><td>13:00–15:00 / 20:00–21:30</td></tr><tr><td>🕞 Check-in / out</td><td>15:30–22:00 / 08:00–11:00</td></tr><tr><td>📍 Cómo llegar</td><td>Sector El Azul s/n, Futaleufú · ~20 min del pueblo, ~3 km del río</td></tr><tr><td>📞 Contacto</td><td>' + LODGE_TEL + '</td></tr></table>' + (typeof btnWA === 'function' ? btnWA(LODGE_TEL, 'Hola Peuma Lodge, soy ' + nombre() + ' (' + unidadNom(r) + ')', 'Escribir al lodge') : '') + '</div></div>';
   }
